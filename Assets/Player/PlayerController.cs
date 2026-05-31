@@ -412,26 +412,51 @@ public class PlayerController : MonoBehaviour
         wallRunLockTimer = wallRunLockTime;
 
     }
-    // void OnGUI()
-    // {
-    //     GUIStyle style = new GUIStyle();
-    //     style.fontSize = 30;
-    //     style.normal.textColor = Color.red;
-    //     string stateName = stateMachine.currentState != null ? stateMachine.currentState.GetType().Name : "无状态";
-    //     GUI.Label(new Rect(20, 20, 500, 50), "当前状态: " + stateName, style);
-    //     GUI.Label(new Rect(20, 60, 500, 50), "是否在地: " + isGrounded, style);
-    // }
+   // ===== 状态机实时 Debug 显示 UI =====
+    private void OnGUI()
+    {
+        // 1. 设置大号、清晰、带背景的文本样式
+        GUIStyle style = new GUIStyle();
+        style.fontSize = 24; // 大字体
+        style.fontStyle = FontStyle.Bold;
+        
+        // 创建一个好看的半透明灰色背景框，防止在亮色场景（如天空）下看不见字
+        Texture2D bgTex = new Texture2D(1, 1);
+        bgTex.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.6f)); // 60% 黑色透明
+        bgTex.Apply();
+        style.normal.background = bgTex;
 
-    // void OnDrawGizmos()
-    // {
-    //     if (groundCheck == null) return;
+        // 2. 获取并安全解析【玩家动作状态机】的当前状态名
+        string playerStateName = "NULL (未初始化)";
+        if (stateMachine != null && stateMachine.currentState != null)
+        {
+            // 通过 GetType().Name 直接拿到类名（如: RunState, SlideState）
+            playerStateName = stateMachine.currentState.GetType().Name;
+        }
 
-    //     Gizmos.color = Color.red;
+        // 3. 获取并安全解析【绳索状态机】的当前状态名
+        string ropeStateName = "NULL (未初始化)";
+        if (ropeController != null && ropeController.stateMachine != null && ropeController.stateMachine.currentState != null)
+        {
+            ropeStateName = ropeController.stateMachine.currentState.GetType().Name;
+        }
 
-    //     Gizmos.DrawWireSphere(
-    //         groundCheck.position,
-    //         groundDistance
-    //     );
-    // }
+        // 4. 拼装显示字符串
+        string displayText = $" [玩家状态]: {playerStateName} \n [绳索状态]: {ropeStateName} ";
+
+        // 根据当前的优先级覆盖标志，动态给玩家状态变色，提示开发者当前谁在拿控制权
+        if (ropeOverrideMovement)
+        {
+            style.normal.textColor = Color.yellow; // 绳索接管时显示黄色警告
+            displayText += "\n ⚠️ 运动控制已被绳索接管 (ropeOverrideMovement = true) ";
+        }
+        else
+        {
+            style.normal.textColor = Color.green;  // 正常控制显示绿色
+        }
+
+        // 5. 绘制到屏幕左上角 (坐标：x=20, y=20, 宽=450, 高=90)
+        GUI.Box(new Rect(20, 20, 450, 90), displayText, style);
+    }
 }
 

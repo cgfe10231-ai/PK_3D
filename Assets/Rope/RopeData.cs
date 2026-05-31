@@ -1,5 +1,5 @@
 using UnityEngine;
-// 绳子数据
+// 绳索配置数据
 
 [CreateAssetMenu(menuName = "Rope/Rope Data")]
 public class RopeData : ScriptableObject

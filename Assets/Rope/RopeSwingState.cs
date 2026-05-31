@@ -1,5 +1,4 @@
 using UnityEngine;
-
 // 负责摆荡状态
 public class RopeSwingState : IRopeState
 {

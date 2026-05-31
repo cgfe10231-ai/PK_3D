@@ -1,6 +1,5 @@
 using UnityEngine; // 【引用】引入 Unity 引擎核心命名空间，以使用 MonoBehaviour、MeshRenderer、Material 等组件和类
 
-// 【类声明】继承自 MonoBehaviour，使其可以作为组件挂载到 Unity 的游戏对象（GameObject）上。该类负责管理绳子抓取目标点的逻辑与高光视觉表现
 public class RopePoint : MonoBehaviour
 {
     // 【特性标签】在 Unity 属性检查器（Inspector）中创建一个名为 "Visual" 的分组标题，方便美术或策划调参
@@ -33,5 +32,5 @@ public class RopePoint : MonoBehaviour
             on
             ? targetMaterial
             : idleMaterial;
-    } // 【结束】SetHighlight 方法结束
-} // 【结束】RopePoint 类作用域结束
+    } 
+} 
