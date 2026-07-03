@@ -53,7 +53,7 @@ public class SlideCameraEffect : MonoBehaviour
     {
         // bool isSliding = player.GetCurrentState() == player.slideState;
 
-        float speedFactor = player.currentSpeed / player.slideSpeed;
+        float speedFactor = player.motionData.currentSpeed / player.slideSpeed;
         speedFactor = Mathf.Clamp01(speedFactor);
 
         float targetFov = normalFOV;

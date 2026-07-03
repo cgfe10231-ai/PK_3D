@@ -11,127 +11,197 @@ public class WallRunState : IPlayerState
 
     public void Enter()
     {
-        Debug.Log("进入墙跑");
-        player.isWallRunning = true;
-        player.cameraController.SetWallRun(true, player.wallNormal);
+        Debug.Log("Enter WallRun");
 
-        // 进入墙跑时清掉向下速度
-        if (player.velocity.y < 0)
-            player.velocity.y = 0f;
+        player.isWallRunning = true;
+
+        player.cameraController.SetWallRun(
+            true,
+            player.sensor.wallNormal);
+
+        // 进入墙跑清掉下落速度
+        player.motionData.gravityVelocity = Vector3.zero;
+
+        // 墙跑期间不用 PlayerMotor 重力
+        player.motionData.useGravity = false;
     }
 
     public void Update()
     {
+        //------------------------------------------------
+        // Jump
+        //------------------------------------------------
 
-
-         player.cameraController.SetWallRun(true, player.wallNormal);
-        // ===== 0. 跳跃输入 =====
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (player.inputData.jumpPressed)
         {
-            Debug.Log("墙跳触发");
-
-            player.wallJumpLockTimer = player.wallJumpLockTime;
-
-            // ===== 计算墙方向 =====
-            Vector3 jumpWallForward = Vector3.Cross(player.wallNormal, Vector3.up);
-
-            if (Vector3.Dot(jumpWallForward, player.transform.forward) < 0)
-                jumpWallForward = -jumpWallForward;
-
-            // ===== 三方向混合（可调参数）=====
-            Vector3 jumpDir =
-                player.wallNormal * player.wallJumpNormalForce +
-                Vector3.up * player.wallJumpUpForce +
-                jumpWallForward * player.wallJumpForwardForce;
-
-            // ===== 动量混合（核心手感）=====
-            player.velocity =
-                player.velocity * player.wallJumpMomentumKeep +
-                jumpDir.normalized * player.wallJumpStrength;
-
-            ExitClean();
-            player.SwitchToJump();
+            WallJump();
             return;
         }
 
-        // ===== 1. 墙检测 =====
+        //------------------------------------------------
+        // Wall Detect
+        //------------------------------------------------
+
         if (!player.rayDebugger.CheckWall(out Vector3 normal))
         {
-            ExitClean();
-            player.SwitchToJump();
+            ExitToJump();
             return;
         }
 
-        player.wallNormal = normal;
+        player.sensor.wallNormal = normal;
 
-        // ===== 2. 脚底检测 =====
-        if (!player.CheckWallBelow())
+        if (!player.sensor.CheckWallBelow())
         {
-            ExitClean();
-            player.SwitchToJump();
+            ExitToJump();
             return;
         }
 
-        // ===== 3. 速度检测 =====
-        if (player.currentSpeed < 2f)
+        //------------------------------------------------
+        // Input
+        //------------------------------------------------
+
+        Vector2 input = player.inputData.moveInput;
+
+        if (input.sqrMagnitude < 0.01f)
         {
-            ExitClean();
-            player.SwitchToRun();
+            ExitToRun();
             return;
         }
 
-        // ===== 4. 沿墙方向 =====
-        Vector3 forward = player.playerCamera.transform.forward;
-        forward.y = 0;
-        forward.Normalize();
+        Vector3 inputDir =
+            player.transform.right * input.x +
+            player.transform.forward * input.y;
 
-        Vector3 wallForward = Vector3.Cross(player.wallNormal, Vector3.up);
+        inputDir.Normalize();
 
-        if (Vector3.Dot(wallForward, forward) < 0)
+        //------------------------------------------------
+        // Wall Forward
+        //------------------------------------------------
+
+        Vector3 wallForward =
+            Vector3.Cross(
+                player.sensor.wallNormal,
+                Vector3.up);
+
+        if (Vector3.Dot(
+            wallForward,
+            inputDir) < 0)
+        {
             wallForward = -wallForward;
-
-        // ===== 5. 上下控制 =====
-        float lookY = player.playerCamera.transform.forward.y;
-        float vertical = Mathf.Clamp(lookY * player.verticalInfluenceStrength, -3f, 3f);
-
-        // ===== 6. 最终移动 =====
-        Vector3 move = wallForward * player.wallRunSpeed + Vector3.up * vertical;
-
-        // 吸附墙体
-        Vector3 stick = -player.wallNormal * player.wallStickForce;
-
-        Vector3 finalMove = move + stick;
-
-        player.controller.Move(finalMove * Time.deltaTime);
-
-        // ===== 7. 控制Y速度 =====
-        if (player.velocity.y <= 0)
-        {
-            player.velocity.y = player.wallGravity;
         }
+
+        //------------------------------------------------
+        // Vertical Control
+        //------------------------------------------------
+
+        float lookY =
+            player.MainCamera.transform.forward.y;
+
+        float vertical =
+            lookY *
+            player.verticalInfluenceStrength;
+
+        //------------------------------------------------
+        // Stick
+        //------------------------------------------------
+
+        Vector3 stick =
+            -player.sensor.wallNormal *
+            player.wallStickForce;
+
+        //------------------------------------------------
+        // Move
+        //------------------------------------------------
+
+        Vector3 velocity =
+            wallForward * player.wallRunSpeed;
+
+        velocity.y = vertical;
+
+        player.motionData.moveVelocity =
+            velocity + stick;
+
+        player.motionData.gravityVelocity =
+            Vector3.zero;
+
+        //------------------------------------------------
+        // Camera
+        //------------------------------------------------
+
+        player.cameraController.SetWallRun(
+            true,
+            player.sensor.wallNormal);
     }
 
-    void ExitClean()
+    //----------------------------------------------------
+    // Wall Jump
+    //----------------------------------------------------
+
+    private void WallJump()
     {
+        player.wallJumpLockTimer =
+            player.wallJumpLockTime;
 
-         player.cameraController.SetWallRun(false, Vector3.zero);
-        player.isWallRunning = false;
-        player.isStateLocked = false;
+        Vector3 wallForward =
+            Vector3.Cross(
+                player.sensor.wallNormal,
+                Vector3.up);
 
-        // 清水平速度，避免乱飘
-        player.velocity.x = 0f;
-        player.velocity.z = 0f;
+        if (Vector3.Dot(
+            wallForward,
+            player.transform.forward) < 0)
+        {
+            wallForward = -wallForward;
+        }
+
+        Vector3 jumpDir =
+            player.sensor.wallNormal *
+            player.wallJumpNormalForce +
+
+            Vector3.up *
+            player.wallJumpUpForce +
+
+            wallForward *
+            player.wallJumpForwardForce;
+
+        player.motionData.momentumVelocity =
+            player.motionData.momentumVelocity *
+            player.wallJumpMomentumKeep +
+
+            jumpDir.normalized *
+            player.wallJumpStrength;
+
+        Exit();
+
+        player.SwitchToJump();
+    }
+
+    //----------------------------------------------------
+    // Exit
+    //----------------------------------------------------
+
+    private void ExitToJump()
+    {
+        Exit();
+
+        player.SwitchToJump();
+    }
+
+    private void ExitToRun()
+    {
+        Exit();
+
+        player.SwitchToRun();
     }
 
     public void Exit()
     {
         player.isWallRunning = false;
 
-         // ✅ 必须在这里关
-        if (player.cameraController != null)
-        {
-            player.cameraController.SetWallRun(false, Vector3.zero);
-        }
+        player.motionData.useGravity = true;
 
-    }  
+        player.cameraController.SetWallRun(
+            false,
+            Vector3.zero);
+    }
 }

@@ -23,12 +23,6 @@ public class PlayerController : MonoBehaviour
     public float dashSpeed = 15f;
     public float dashTime = 0.2f;
 
-    [Header("Camera")]
-    public Camera playerCamera;
-    public float normalFOV = 60f;
-    public float dashFOV = 80f;
-    public float fovSpeed = 10f;
-
     [Header("Slide Settings")] // 新增：滑铲参数面板
     public float slideSpeed = 12f;
     public float slideTime = 0.6f;
@@ -101,25 +95,29 @@ public class PlayerController : MonoBehaviour
 
 
     [HideInInspector] public CharacterController controller;
-    [HideInInspector] public Vector3 velocity;
-    [HideInInspector] public bool isGrounded;
+
+    [HideInInspector] public Vector3 velocity; 
 
     [HideInInspector] public float jumpBufferCounter;
     [HideInInspector] public float coyoteCounter;
 
     [HideInInspector] public bool isDashing;
 
-    [HideInInspector] public float currentSpeed;
     [HideInInspector] public GrapplePoint currentGrapple;
 
     [HideInInspector] public bool isStateLocked;
     [HideInInspector] public bool isWallRunning;
-    [HideInInspector] public Vector3 wallNormal;
+    // [HideInInspector] public Vector3 wallNormal;
 
     // 绳索优先级
     [HideInInspector]
     public bool ropeOverrideMovement;
 
+    [HideInInspector]
+    // public Vector3 currentVelocity;
+    private Vector3 lastPosition;
+
+// 初始化
     private PlayerStateMachine stateMachine;
     public float baseHeight;
     public float baseCenterY;
@@ -129,9 +127,8 @@ public class PlayerController : MonoBehaviour
 
     public SlideState slideState;
     public CrouchState crouchState;
-    public float targetFov;
-    public bool isOnSlope;
-    public float slopeAngle;
+
+
     private float lockTimer;
 
     public WallRunState wallRunState;
@@ -142,7 +139,12 @@ public class PlayerController : MonoBehaviour
     public WallRunCamera cameraController;
 
     public RopeController ropeController;
-
+    // 拿数据库数据
+    public PlayerMotionData motionData;
+    
+    public PlayerEnvironmentSensor sensor;
+    public RunCamera runCamera;
+    public PlayerInput inputData;
 
 
 
@@ -150,6 +152,10 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
+        motionData = GetComponent<PlayerMotionData>();
+        sensor = GetComponent<PlayerEnvironmentSensor>();
+        // 最后位置 初始化
+        lastPosition = transform.position;
         
         baseHeight = controller.height;
         baseCenterY = controller.center.y;
@@ -164,14 +170,16 @@ public class PlayerController : MonoBehaviour
         wallRunState = new WallRunState(this);
         // 绳索初始化
         ropeController = new RopeController(this);
+        // 其他初始化
         stateMachine.SwitchState(runState);
+        inputData = GetComponent<PlayerInput>();
     }
 
     void Update()
     {
     // 绳索  不要删
         ropeController.Update();
-
+ isCrouchingInput = inputData.crouchHeld;
         float bottom =
         transform.position.y
         + controller.center.y
@@ -179,12 +187,11 @@ public class PlayerController : MonoBehaviour
 
    
         // ===== 墙跑意图缓冲 =====
-        bool hasInput = Mathf.Abs(Input.GetAxis("Horizontal")) > 0.1f ||
-                        Mathf.Abs(Input.GetAxis("Vertical")) > 0.1f;
+        bool hasInput = inputData.moveInput.sqrMagnitude > 0.01f;
 
         bool nearWall = rayDebugger.CheckWall(out _);
 
-        if (!isGrounded && hasInput && nearWall)
+        if (!sensor.isGrounded && hasInput && nearWall)
         {
             wallRunBufferTimer = wallRunBufferTime;
         }
@@ -232,26 +239,17 @@ public class PlayerController : MonoBehaviour
             
         }
 
-        // ===== 输入 =====
-        isCrouchingInput = Input.GetKey(KeyCode.LeftControl);
 
-        if (Input.GetKeyDown(KeyCode.LeftControl))
+        if (inputData.crouchPressed)
             TrySlide();
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (inputData.jumpPressed)
             jumpBufferCounter = jumpBufferTime;
         else
             jumpBufferCounter -= Time.deltaTime;
 
-        // ===== 地面 =====
-        isGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, groundMask);
-        CheckSlope();
-
-
-        if (isGrounded && velocity.y < 0)
+        if (sensor.isGrounded)
         {
-            velocity.y = -2f;
-            // Debug.Log("加重力了  我的锅");
             coyoteCounter = coyoteTime;
         }
         else
@@ -269,69 +267,11 @@ public class PlayerController : MonoBehaviour
         {
             if (!isWallRunning)
             {
-                if (!isGrounded)
-                {
-                    velocity.y += gravity * Time.deltaTime;
-                }
-
-                if (!isGrounded)
-                {
-                    Vector3 finalMove = new Vector3(0, velocity.y, 0);
-                    controller.Move(finalMove * Time.deltaTime);
-                }
+    
             }
         }
-
-
-// 不要碰这个注释   不要碰 
-        // else
-        // {
-        //     velocity.y = wallGravity; //
-        // }
-
-        
-
-        // ===== FOV =====
-        float targetFOV = isDashing ? dashFOV : normalFOV;
-
-        playerCamera.fieldOfView = Mathf.Lerp(
-            playerCamera.fieldOfView,
-            targetFOV,
-            fovSpeed * Time.deltaTime
-        );
-
-// Debug.Log(transform.position);
     }
 
-    public void CheckSlope()
-    {
-        RaycastHit hit;
-        if (Physics.Raycast(transform.position, Vector3.down, out hit, 1.5f))
-        {
-            slopeAngle = Vector3.Angle(hit.normal, Vector3.up);
-            isOnSlope = slopeAngle > 5f;
-        }
-        else
-        {
-            isOnSlope = false;
-        }
-    }
-
-    public void Move(Vector3 move)
-    {
-        currentSpeed = move.magnitude * speed;
-        controller.Move(move * speed * Time.deltaTime);
-    }
-
-    public void Jump()
-    {
-        velocity.y = jumpForce;
-        jumpBufferCounter = 0;
-        coyoteCounter = 0;
-
-          // 🔴 核心：开启墙跑窗口
-    jumpToWallRunTimer = jumpToWallRunTime;
-    }
 
     public void SwitchToRun()
     {
@@ -352,7 +292,7 @@ public class PlayerController : MonoBehaviour
 
     public void TrySlide()
     {
-        if (isGrounded && !isDashing && currentSpeed > 0.1f)
+        if (sensor.isGrounded && !isDashing && motionData.currentSpeed > 0.1f)
         {
             SwitchToSlide();
         }
@@ -360,22 +300,15 @@ public class PlayerController : MonoBehaviour
 
     public void SetControllerHeight(float newHeight)
     {
-        float bottom = transform.position.y + baseCenterY - baseHeight / 2f;
-        controller.height = newHeight;
-        float newCenterY = bottom + newHeight / 2f - transform.position.y;
-        controller.center = new Vector3(0, newCenterY, 0);
+        // 传入目标高度、原始身高、基础中心偏移
+        sensor.RecomputeHeight(newHeight, baseHeight, baseCenterY);
     }
 
-    public bool CanStand()
+    public void SwitchToCrouch()
     {
-        float radius = controller.radius;
-        float targetHeight = 2.0f; 
-        Vector3 bottom = transform.position + Vector3.up * radius;
-        Vector3 top = bottom + Vector3.up * (targetHeight - radius * 2);
-        return !Physics.CheckCapsule(bottom, top, radius, groundMask);
+        Debug.Log("<color=red>SwitchToCrouch()</color>");
+        stateMachine.SwitchState(crouchState);
     }
-
-    public void SwitchToCrouch() { stateMachine.SwitchState(crouchState); }
 
     public void StartGrapple(Vector3 target)
     {
@@ -388,75 +321,50 @@ public class PlayerController : MonoBehaviour
 
     public IPlayerState GetCurrentState() { return stateMachine.currentState; }
 
-
-    public bool CheckWallBelow()
-    {
-
-        RaycastHit hit;
-
-        Vector3 origin = transform.position + Vector3.up * 0.2f;
-
-        // 👉 向玩家“贴墙方向”检测
-        if (Physics.Raycast(origin, -wallNormal, out hit, 1.2f, wallLayer))
-        {
-            return true;
-        }
-
-        return false;
-    }
-    // --- MODIFIED BY GEMINI END ---
-
     public void SwitchToWallRun()
     {
         stateMachine.SwitchState(wallRunState);
         wallRunLockTimer = wallRunLockTime;
 
     }
+// 镜头射线检测
+    public Camera MainCamera
+    {
+        get
+        {
+            return runCamera.cam;
+        }
+    }
+
    // ===== 状态机实时 Debug 显示 UI =====
     private void OnGUI()
     {
-        // 1. 设置大号、清晰、带背景的文本样式
+    // 1. 设置大号、清晰、带背景的文本样式
         GUIStyle style = new GUIStyle();
-        style.fontSize = 24; // 大字体
+        style.fontSize = 20; 
         style.fontStyle = FontStyle.Bold;
         
-        // 创建一个好看的半透明灰色背景框，防止在亮色场景（如天空）下看不见字
         Texture2D bgTex = new Texture2D(1, 1);
-        bgTex.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.6f)); // 60% 黑色透明
+        bgTex.SetPixel(0, 0, new Color(0f, 0f, 0f, 0.7f)); // 加深背景到70%透明度
         bgTex.Apply();
         style.normal.background = bgTex;
+        style.normal.textColor = Color.white;
 
-        // 2. 获取并安全解析【玩家动作状态机】的当前状态名
-        string playerStateName = "NULL (未初始化)";
-        if (stateMachine != null && stateMachine.currentState != null)
-        {
-            // 通过 GetType().Name 直接拿到类名（如: RunState, SlideState）
-            playerStateName = stateMachine.currentState.GetType().Name;
-        }
+        // 2. 核心数据获取
+        string playerStateName = (stateMachine?.currentState != null) ? stateMachine.currentState.GetType().Name : "NULL";
+        
+        // --- 新增：获取垂直速度数值 ---
+        float verticalY = motionData != null ? motionData.gravityVelocity.y : 0f;
+        string groundedStatus = sensor != null ? sensor.isGrounded.ToString() : "Unknown";
 
-        // 3. 获取并安全解析【绳索状态机】的当前状态名
-        string ropeStateName = "NULL (未初始化)";
-        if (ropeController != null && ropeController.stateMachine != null && ropeController.stateMachine.currentState != null)
-        {
-            ropeStateName = ropeController.stateMachine.currentState.GetType().Name;
-        }
+        // 3. 拼装显示字符串
+        string displayText = $"[玩家状态]: {playerStateName}\n" +
+                             $"[垂直速度 Y]: <color=yellow>{verticalY:F2}</color>\n" +
+                             $"[是否接地]: {groundedStatus}";
 
-        // 4. 拼装显示字符串
-        string displayText = $" [玩家状态]: {playerStateName} \n [绳索状态]: {ropeStateName} ";
-
-        // 根据当前的优先级覆盖标志，动态给玩家状态变色，提示开发者当前谁在拿控制权
-        if (ropeOverrideMovement)
-        {
-            style.normal.textColor = Color.yellow; // 绳索接管时显示黄色警告
-            displayText += "\n ⚠️ 运动控制已被绳索接管 (ropeOverrideMovement = true) ";
-        }
-        else
-        {
-            style.normal.textColor = Color.green;  // 正常控制显示绿色
-        }
-
-        // 5. 绘制到屏幕左上角 (坐标：x=20, y=20, 宽=450, 高=90)
-        GUI.Box(new Rect(20, 20, 450, 90), displayText, style);
+        // 4. 绘制到屏幕左上角 (调大高度以容纳新加的 Debug 信息)
+        GUI.Box(new Rect(20, 20, 300, 110), displayText, style);
+    
     }
 }
 

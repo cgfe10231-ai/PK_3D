@@ -118,7 +118,7 @@ public class PlayerGrapple : MonoBehaviour
         targetPos = currentPoint.targetPoint.position;
 
         // 🔴 清掉旧速度（关键）
-        player.velocity = Vector3.zero;
+        player.motionData.momentumVelocity = Vector3.zero;
     }
 
     void FinishPull(float distance)
@@ -129,6 +129,6 @@ public class PlayerGrapple : MonoBehaviour
         float jumpForce = Mathf.Lerp(8f, 16f, distance / maxDistance);
 
         // 🔴 清水平速度，只给竖直
-        player.velocity = Vector3.up * jumpForce;
+        player.motionData.momentumVelocity = Vector3.up * jumpForce;
     }
 }

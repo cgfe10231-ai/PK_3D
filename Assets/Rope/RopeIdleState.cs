@@ -47,8 +47,8 @@ public class RopeIdleState : IRopeState
     void DetectRopePoint()
     {
         Ray ray = new Ray(
-            rope.player.playerCamera.transform.position,
-            rope.player.playerCamera.transform.forward
+            rope.player.MainCamera.transform.position,
+            rope.player.MainCamera.transform.forward
         );
 
         RaycastHit hit;

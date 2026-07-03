@@ -1,35 +1,54 @@
 using UnityEngine;
-// 负责摆荡状态
+
 public class RopeSwingState : IRopeState
 {
     private RopeController rope;
+
+    private float swingTimer;
+    private float autoReleaseTime = 0.8f;
 
     public RopeSwingState(RopeController rope)
     {
         this.rope = rope;
     }
 
-    // 进入摆荡
     public void Enter()
     {
-        // 绳索接管运动
         rope.player.ropeOverrideMovement = true;
 
-        // 记录当前绳长
-        rope.ropeLength = Vector3.Distance(
-            rope.player.transform.position,
-            rope.grapplePoint);
+        swingTimer = 0f;
 
-        // 继承玩家当前速度
+        rope.ropeLength =
+            Vector3.Distance(
+                rope.player.transform.position,
+                rope.grapplePoint);
+
+        // 继承真实速度 
         rope.swingVelocity =
-            rope.player.velocity;
+            rope.player.motionData.currentVelocity;
+
+
+        // 如果速度太小
+        // 给一个面朝方向的初速度
+        if (rope.swingVelocity.magnitude < 3f)
+        {
+            rope.swingVelocity =
+                rope.player.transform.forward * 10f;
+        }
     }
 
     public void Update()
     {
+        swingTimer += Time.deltaTime;
+
         Swing();
 
-        // 松开右键退出摆荡
+        if (swingTimer >= autoReleaseTime)
+        {
+            ExitSwing();
+            return;
+        }
+
         if (Input.GetMouseButtonUp(1))
         {
             ExitSwing();
@@ -38,63 +57,97 @@ public class RopeSwingState : IRopeState
 
     public void Exit()
     {
-        // 恢复玩家控制
         rope.player.ropeOverrideMovement = false;
+
+        Debug.Log("退出摆荡");
     }
 
-    void Swing()
+    private void Swing()
     {
-        // 绳方向
-        Vector3 ropeDir =
-            (rope.player.transform.position
-            - rope.grapplePoint).normalized;
+        Vector3 playerPos =
+            rope.player.transform.position;
 
-        // 去除径向速度
+        Vector3 ropeDir =
+            (playerPos - rope.grapplePoint).normalized;
+
+        // =====================================
+        // 弱重力
+        // =====================================
+
+        rope.swingVelocity +=
+            Vector3.up *
+            rope.player.gravity *
+            0.1f *
+            Time.deltaTime;
+
+        // =====================================
+        // 删除拉长绳子的速度
+        // =====================================
+
         rope.swingVelocity =
             Vector3.ProjectOnPlane(
                 rope.swingVelocity,
                 ropeDir);
 
-        // 重力
-        rope.swingVelocity +=
-            Vector3.down
-            * rope.player.gravity
-            * Time.deltaTime;
-
-        // 阻尼
-        rope.swingVelocity *=
-            rope.currentRope.damping;
-
+        // =====================================
         // 移动
-        rope.player.controller.Move(
-            rope.swingVelocity
-            * Time.deltaTime);
+        // =====================================
 
-        // ===== 绳长约束 =====
+        rope.player.controller.Move(
+            rope.swingVelocity *
+            Time.deltaTime);
+
+        // =====================================
+        // 长度限制
+        // 超出才拉回
+        // =====================================
 
         Vector3 offset =
-            rope.player.transform.position
-            - rope.grapplePoint;
+            rope.player.transform.position -
+            rope.grapplePoint;
 
-        offset =
-            offset.normalized
-            * rope.ropeLength;
+        float distance =
+            offset.magnitude;
 
-        rope.player.transform.position =
-            rope.grapplePoint + offset;
+        if (distance > rope.ropeLength)
+        {
+            rope.player.transform.position =
+                rope.grapplePoint +
+                offset.normalized *
+                rope.ropeLength;
+        }
+
+        // =====================================
+        // Debug
+        // =====================================
+
+        Debug.DrawLine(
+            rope.grapplePoint,
+            rope.player.transform.position,
+            Color.red);
+
+        Debug.DrawRay(
+            rope.player.transform.position,
+            rope.swingVelocity,
+            Color.green);
     }
 
-    void ExitSwing()
+    private void ExitSwing()
     {
-        // 动量继承回玩家
-        rope.player.velocity =
+        // ?  存疑
+        rope.player.motionData.momentumVelocity =
             rope.swingVelocity;
+
+            Debug.Log(
+"ExitSwing="
++ rope.swingVelocity);
 
         rope.isSwinging = false;
 
-        // 返回 Idle
+        Debug.Log(
+            $"摆荡结束 继承速度:{rope.swingVelocity}");
+
         rope.stateMachine.SwitchState(
             new RopeIdleState(rope));
     }
 }
-

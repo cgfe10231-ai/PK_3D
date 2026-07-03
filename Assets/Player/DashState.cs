@@ -1,5 +1,5 @@
 using UnityEngine;
-// 抖动不是这个脚本的锅
+//冲刺
 public class DashState : IPlayerState
 {
     private PlayerController player;
@@ -14,6 +14,8 @@ public class DashState : IPlayerState
 
     public void Enter()
     {
+
+        player.runCamera.SetDash();
         player.isDashing = true;
       
         dashTimer = player.dashTime;
@@ -33,8 +35,8 @@ public class DashState : IPlayerState
 
     public void Update()
     {
-        // Debug.Log("Dash中："+dashTimer);
-        player.controller.Move(dashDirection * player.dashSpeed * Time.deltaTime);
+        player.motionData.moveVelocity = dashDirection * player.dashSpeed;
+        player.motionData.currentSpeed = player.motionData.moveVelocity.magnitude;
 
         dashTimer -= Time.deltaTime;
 
@@ -48,6 +50,9 @@ public class DashState : IPlayerState
     {
         player.isDashing = false;
         player.isStateLocked = false;
+        // 重置速度  防鬼畜
+        player.motionData.moveVelocity = Vector3.zero;
+        player.runCamera.SetNormal();
        
     }
 }
