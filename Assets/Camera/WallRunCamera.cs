@@ -23,7 +23,7 @@ public class WallRunCamera : MonoBehaviour
     // ===== 外部调用 =====
     public void SetWallRun(bool active, Vector3 normal)
     {
-        Debug.Log("Camera收到调用: " + active);
+        // Debug.Log("Camera收到调用: " + active);
         isWallRunning = active;
         wallNormal = normal;
     }

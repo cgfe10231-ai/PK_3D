@@ -91,6 +91,10 @@ public class PlayerController : MonoBehaviour
     [Header("Rope Detect")]
     public LayerMask ropeLayer;
 
+    [Header("Wall Exit Buffer")]
+    public float wallExitCooldown = 0.15f;
+    public float wallExitTimer;
+
 
 
 
@@ -179,7 +183,9 @@ public class PlayerController : MonoBehaviour
     {
     // 绳索  不要删
         ropeController.Update();
- isCrouchingInput = inputData.crouchHeld;
+        isCrouchingInput = inputData.crouchHeld;
+
+
         float bottom =
         transform.position.y
         + controller.center.y
@@ -209,6 +215,11 @@ public class PlayerController : MonoBehaviour
         if (wallJumpLockTimer > 0)
         {
             wallJumpLockTimer -= Time.deltaTime;
+        }
+
+        if (wallExitTimer > 0)
+        {
+            wallExitTimer -= Time.deltaTime;
         }
 
 

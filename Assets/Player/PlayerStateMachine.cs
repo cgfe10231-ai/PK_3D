@@ -6,17 +6,21 @@ public class PlayerStateMachine
 
    public void SwitchState(IPlayerState newState)
 {
-    Debug.Log(
-        $"<color=yellow>{currentState?.GetType().Name} -> {newState?.GetType().Name}</color>"
-    );
+
+     Debug.Log($"Before : {currentState?.GetType().Name} -> {newState?.GetType().Name}");
+
 
     if (currentState != null)
         currentState.Exit();
 
     currentState = newState;
 
+       Debug.Log($"After : {currentState?.GetType().Name}");
+
     if (currentState != null)
         currentState.Enter();
+
+
 }
     public void Update()
     {

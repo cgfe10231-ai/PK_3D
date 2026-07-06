@@ -79,10 +79,6 @@ public class PlayerRayDebugger : MonoBehaviour
 
             currentHit = hit;
 
-            Debug.Log(
-                "右侧命中墙: "
-                + hit.collider.name);
-
             return;
         }
 
@@ -100,10 +96,6 @@ public class PlayerRayDebugger : MonoBehaviour
             wallNormal = hit.normal;
 
             currentHit = hit;
-
-            Debug.Log(
-                "左侧命中墙: "
-                + hit.collider.name);
 
             return;
         }

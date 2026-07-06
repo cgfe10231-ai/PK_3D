@@ -12,7 +12,7 @@ public class JumpState : IPlayerState
     public void Enter()
     {
         // 1. 监测按键反应 (在进入跳跃状态时触发)
-        Debug.Log("<color=cyan>【JumpState】Enter: 触发跳跃指令</color>");
+        // Debug.Log("<color=cyan>【JumpState】Enter: 触发跳跃指令</color>");
 
       
         if (player.sensor.isGrounded)
@@ -24,7 +24,7 @@ public class JumpState : IPlayerState
             player.coyoteCounter = 0;
         }
 
-            Debug.Log($"<color=yellow>【JumpForce】初始垂直速度: {player.motionData.gravityVelocity.y:F2}</color>");
+            // Debug.Log($"<color=yellow>【JumpForce】初始垂直速度: {player.motionData.gravityVelocity.y:F2}</color>");
         
     }
 
@@ -45,7 +45,7 @@ public class JumpState : IPlayerState
         float verticalVelocity = player.motionData.gravityVelocity.y;
         if (Mathf.Abs(verticalVelocity) > 0.01f)
         {
-            Debug.Log($"<color=lime>【Movement】竖直方向移动中: {verticalVelocity:F2} m/s</color>");
+            // Debug.Log($"<color=lime>【Movement】竖直方向移动中: {verticalVelocity:F2} m/s</color>");
         }
 
         // ===== 空中接墙 → 进入跑墙 =====

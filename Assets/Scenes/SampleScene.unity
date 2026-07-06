@@ -2644,7 +2644,7 @@ Transform:
   m_GameObject: {fileID: 1195716329}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -40, y: 60.39, z: -67}
+  m_LocalPosition: {x: -37.4, y: 62.08, z: -65.82}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2770,6 +2770,8 @@ MonoBehaviour:
   ropeLayer:
     serializedVersion: 2
     m_Bits: 256
+  wallExitCooldown: 0.15
+  wallExitTimer: 0
   controller: {fileID: 0}
   velocity: {x: 0, y: 0, z: 0}
   jumpBufferCounter: 0
@@ -2876,6 +2878,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f56e871053fb9e4499a8c0c2a735d534, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  momentumDecay: 30
+  momentumStop: 0.05
 --- !u!114 &1195716341
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9334,7 +9338,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 10, y: 10, z: 10}
+  m_LocalScale: {x: 40.8, y: 40.8, z: 40.8}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}

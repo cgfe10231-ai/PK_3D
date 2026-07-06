@@ -22,6 +22,8 @@ public class WallRunState : IPlayerState
         // 进入墙跑清掉下落速度
         player.motionData.gravityVelocity = Vector3.zero;
 
+        player.motionData.momentumVelocity = Vector3.zero;
+
         // 墙跑期间不用 PlayerMotor 重力
         player.motionData.useGravity = false;
     }
@@ -158,18 +160,18 @@ public class WallRunState : IPlayerState
             player.sensor.wallNormal *
             player.wallJumpNormalForce +
 
-            Vector3.up *
+            Vector3.up *  
             player.wallJumpUpForce +
 
             wallForward *
             player.wallJumpForwardForce;
 
-        player.motionData.momentumVelocity =
-            player.motionData.momentumVelocity *
-            player.wallJumpMomentumKeep +
-
+            player.motionData.momentumVelocity =
             jumpDir.normalized *
             player.wallJumpStrength;
+
+
+
 
         Exit();
 
@@ -182,26 +184,24 @@ public class WallRunState : IPlayerState
 
     private void ExitToJump()
     {
-        Exit();
-
         player.SwitchToJump();
     }
 
     private void ExitToRun()
     {
-        Exit();
-
         player.SwitchToRun();
     }
 
     public void Exit()
     {
-        player.isWallRunning = false;
 
-        player.motionData.useGravity = true;
+  player.isWallRunning = false;
 
-        player.cameraController.SetWallRun(
-            false,
-            Vector3.zero);
+    player.motionData.useGravity = true;
+
+    player.cameraController.SetWallRun(
+        false,
+        Vector3.zero);
+
     }
 }
