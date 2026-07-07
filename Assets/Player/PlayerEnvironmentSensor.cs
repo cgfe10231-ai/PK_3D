@@ -7,6 +7,11 @@ public class PlayerEnvironmentSensor : MonoBehaviour
     private PlayerController player;
     private CharacterController controller;
 
+    [Header("Ground Check")]
+    public Transform groundCheck;
+    public float groundDistance = 0.1f;
+    public LayerMask groundMask;
+
     [Header("Ground & Slope")]
     public bool isGrounded;
     public bool isOnSlope;
@@ -30,7 +35,7 @@ public class PlayerEnvironmentSensor : MonoBehaviour
 
     void CheckGround()
     {
-        isGrounded = Physics.CheckSphere(player.groundCheck.position, player.groundDistance, player.groundMask);
+        isGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, groundMask);
     }
 
     void CheckSlope()
@@ -61,7 +66,7 @@ public class PlayerEnvironmentSensor : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * 0.2f;
 
         // 👉 向玩家“贴墙方向”检测
-        if (Physics.Raycast(origin, -wallNormal, out hit, 1.2f, player.wallLayer))
+        if (Physics.Raycast(origin, -wallNormal, out hit, 1.2f, player.wallConfig.wallLayer))
         {
             return true;
         }
@@ -74,39 +79,29 @@ public class PlayerEnvironmentSensor : MonoBehaviour
     {
 
         Debug.Log($@"
-Before
+        Before
 
-Position = {transform.position.y}
+        Position = {transform.position.y}
 
-Height = {controller.height}
+        Height = {controller.height}
 
-Center = {controller.center.y}
+        Center = {controller.center.y}
 
-Bottom =
-{transform.position.y + controller.center.y - controller.height * 0.5f}");
+        Bottom =
+        {transform.position.y + controller.center.y - controller.height * 0.5f}");
 
-
-
-        // controller.height = newHeight;
-        
-        // Vector3 newCenter = controller.center;
-
-        // float originalBottom = baseCenterY - (baseHeight / 2f);
-        // newCenter.y = originalBottom + (newHeight / 2f);
-
-        // controller.center = newCenter;
 
         Debug.Log($@"
-After
+        After
 
-Position = {transform.position.y}
+        Position = {transform.position.y}
 
-Height = {controller.height}
+        Height = {controller.height}
 
-Center = {controller.center.y}
+        Center = {controller.center.y}
 
-Bottom =
-{transform.position.y + controller.center.y - controller.height * 0.5f}");
+        Bottom =
+        {transform.position.y + controller.center.y - controller.height * 0.5f}");
 
     }
 
@@ -126,15 +121,25 @@ Bottom =
         return !Physics.CheckCapsule(bottom, top, radius, groundMask);
     }
 
+    public float BottomY
+    {
+        get
+        {
+            return transform.position.y
+                + controller.center.y
+                - controller.height * 0.5f;
+        }
+    }
+
     void OnDrawGizmos()
     {
         Gizmos.color = Color.red;
 
-        if (player != null && player.groundCheck != null)
+        if (player != null && groundCheck != null)
         {
             Gizmos.DrawWireSphere(
-                player.groundCheck.position,
-                player.groundDistance
+                groundCheck.position,
+                groundDistance
             );
         }
     }

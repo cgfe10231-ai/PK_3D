@@ -16,9 +16,9 @@ public class DashState : IPlayerState
     {
 
         player.runCamera.SetDash();
-        player.isDashing = true;
+        player.state.isDashing = true;
       
-        dashTimer = player.dashTime;
+        dashTimer = player.moveConfig.dashTime;
 
         float x = Input.GetAxis("Horizontal");
         float z = Input.GetAxis("Vertical");
@@ -35,7 +35,7 @@ public class DashState : IPlayerState
 
     public void Update()
     {
-        player.motionData.moveVelocity = dashDirection * player.dashSpeed;
+        player.motionData.moveVelocity = dashDirection * player.moveConfig.dashSpeed;
         player.motionData.currentSpeed = player.motionData.moveVelocity.magnitude;
 
         dashTimer -= Time.deltaTime;
@@ -48,8 +48,8 @@ public class DashState : IPlayerState
 
     public void Exit()
     {
-        player.isDashing = false;
-        player.isStateLocked = false;
+        player.state.isDashing = false;
+        player.state.isStateLocked = false;
         // 重置速度  防鬼畜
         player.motionData.moveVelocity = Vector3.zero;
         player.runCamera.SetNormal();

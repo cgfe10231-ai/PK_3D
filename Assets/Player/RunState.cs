@@ -23,15 +23,15 @@ public class RunState : IPlayerState
         Vector3 move = player.transform.right * x + player.transform.forward * z;
 
         // 写入运动数据库
-        player.motionData.moveVelocity = move * player.speed;
+        player.motionData.moveVelocity = move * player.moveConfig.speed;
         player.motionData.currentSpeed = player.motionData.moveVelocity.magnitude;
 
         // ===== 跑墙触发 =====
         if (!player.sensor.isGrounded &&
             player.motionData.currentSpeed > 2f &&
-            player.wallJumpLockTimer <= 0f &&
-            player.wallRunBufferTimer > 0f &&
-            player.jumpToWallRunTimer > 0f)
+            player.runtime.wallJumpLockTimer <= 0f &&
+            player.runtime.wallRunBufferTimer > 0f &&
+            player.runtime.jumpToWallRunTimer > 0f)
         {
             player.SwitchToWallRun();
             return;
@@ -40,8 +40,8 @@ public class RunState : IPlayerState
         // ===== 跳 =====
         if (player.inputData.jumpPressed &&
             player.sensor.isGrounded &&
-            player.sensor.CanStand(player.baseHeight, player.groundMask) &&
-            !player.isWallRunning)
+            player.sensor.CanStand(player.baseHeight, player.sensor.groundMask) &&
+            !player.state.isWallRunning)
         {
             player.SwitchToJump();
             return;

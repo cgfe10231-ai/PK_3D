@@ -27,7 +27,7 @@ public class SlideState : IPlayerState
 
         // 2. 核心：爆发速度模型 —— 获取角色进入滑铲前的实际运动速度，并加上初始爆发冲量
         float enterSpeed = player.motionData.currentVelocity.magnitude;
-        currentSlideSpeed = Mathf.Max(enterSpeed, player.speed) + initialBoost;
+        currentSlideSpeed = Mathf.Max(enterSpeed, player.moveConfig.speed) + initialBoost;
 
         // 3. 视觉与碰撞体高度压缩
         // player.SetControllerHeight(player.baseHeight * 0.5f);
@@ -96,7 +96,7 @@ new Vector3(
 
     private void TryExitToStand()
     {
-        if (player.sensor.CanStand(player.baseHeight, player.groundMask))
+        if (player.sensor.CanStand(player.baseHeight, player.sensor.groundMask))
             player.SwitchToRun();
         else
             player.SwitchToCrouch();

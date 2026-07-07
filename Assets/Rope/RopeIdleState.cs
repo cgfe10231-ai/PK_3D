@@ -21,7 +21,7 @@ public class RopeIdleState : IRopeState
 
     public void Enter()
     {
-        rope.player.ropeOverrideMovement = false;
+        rope.player.state.ropeOverrideMovement = false;
     }
 
     public void Update()

@@ -14,7 +14,7 @@ public class RopeSwingState : IRopeState
 
     public void Enter()
     {
-        rope.player.ropeOverrideMovement = true;
+        rope.player.state.ropeOverrideMovement = true;
 
         swingTimer = 0f;
 
@@ -57,7 +57,7 @@ public class RopeSwingState : IRopeState
 
     public void Exit()
     {
-        rope.player.ropeOverrideMovement = false;
+        rope.player.state.ropeOverrideMovement = false;
 
         Debug.Log("退出摆荡");
     }
@@ -76,7 +76,7 @@ public class RopeSwingState : IRopeState
 
         rope.swingVelocity +=
             Vector3.up *
-            rope.player.gravity *
+            rope.player.moveConfig.gravity *
             0.1f *
             Time.deltaTime;
 

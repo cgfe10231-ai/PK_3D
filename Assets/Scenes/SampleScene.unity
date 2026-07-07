@@ -2525,6 +2525,13 @@ GameObject:
   - component: {fileID: 1195716339}
   - component: {fileID: 1195716340}
   - component: {fileID: 1195716341}
+  - component: {fileID: 1195716342}
+  - component: {fileID: 1195716343}
+  - component: {fileID: 1195716344}
+  - component: {fileID: 1195716345}
+  - component: {fileID: 1195716346}
+  - component: {fileID: 1195716347}
+  - component: {fileID: 1195716348}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2644,7 +2651,7 @@ Transform:
   m_GameObject: {fileID: 1195716329}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -37.4, y: 62.08, z: -65.82}
+  m_LocalPosition: {x: -34.85, y: 59.89, z: -65.25}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2664,123 +2671,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44760a5e01f75464194ca4f9bed8b397, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 6
-  jumpForce: 10
-  gravity: -20
-  groundCheck: {fileID: 1419543249}
-  groundDistance: 0.1
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 8
-  jumpBufferTime: 0.2
-  coyoteTime: 0.1
-  dashSpeed: 15
-  dashTime: 0.2
-  slideSpeed: 12
-  slideTime: 0.5
-  slideDeceleration: 8
-  slideSpeedCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 2.1965718
-      outSlope: 2.1965718
-      tangentMode: 34
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 0.2082779
-      value: 1.4574974
-      inSlope: 0.76093006
-      outSlope: 0.76093006
-      tangentMode: 34
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 0.3764221
-      value: 1.3440485
-      inSlope: -2.7953432
-      outSlope: -2.7953432
-      tangentMode: 34
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 0.58755493
-      value: 0.30612487
-      inSlope: -2.8290973
-      outSlope: -2.8290973
-      tangentMode: 34
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: -0.11139786
-      outSlope: -0.11139786
-      tangentMode: 34
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 1.017427
-      value: 0.009051986
-      inSlope: 0.519424
-      outSlope: 0.519424
-      tangentMode: 34
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 1
-    m_RotationOrder: 4
-  isCrouchingInput: 0
-  grappleSpeed: 20
-  grappleDuration: 0.25
-  wallRunSpeed: 8
-  wallCheckDistance: 1
-  wallGravity: -5
-  wallLayer:
-    serializedVersion: 2
-    m_Bits: 128
-  wallStickTime: 0.15
-  wallTimer: 0
-  wallStickForce: 2
-  verticalInfluenceStrength: 5
-  exitVelocityDamp: 0.3
-  wallJumpLockTime: 0.2
-  wallJumpLockTimer: 0
-  wallJumpNormalForce: 1.6
-  wallJumpUpForce: 1
-  wallJumpForwardForce: 0.8
-  wallJumpStrength: 12
-  wallJumpMomentumKeep: 0.6
-  wallRunBufferTime: 0.15
-  wallRunBufferTimer: 0
-  jumpToWallRunTime: 0.25
-  jumpToWallRunTimer: 0
   rayDebugger: {fileID: 1195716336}
   currentRope: {fileID: 11400000, guid: 9a31692ed349b9e4eb807ab91f80451a, type: 2}
   ropeOrigin: {fileID: 0}
   ropeLayer:
     serializedVersion: 2
     m_Bits: 256
-  wallExitCooldown: 0.15
-  wallExitTimer: 0
   controller: {fileID: 0}
   velocity: {x: 0, y: 0, z: 0}
-  jumpBufferCounter: 0
-  coyoteCounter: 0
-  isDashing: 0
   currentGrapple: {fileID: 0}
-  isStateLocked: 0
-  isWallRunning: 0
-  ropeOverrideMovement: 0
   baseHeight: 0
   baseCenterY: 0
   wallRunLockTimer: 0
@@ -2789,7 +2688,14 @@ MonoBehaviour:
   motionData: {fileID: 1195716338}
   sensor: {fileID: 1195716339}
   runCamera: {fileID: 963194233}
-  inputData: {fileID: 0}
+  inputData: {fileID: 1195716341}
+  moveConfig: {fileID: 1195716342}
+  wallConfig: {fileID: 1195716343}
+  runtime: {fileID: 1195716344}
+  state: {fileID: 1195716345}
+  wallSystem: {fileID: 1195716346}
+  jumpSystem: {fileID: 1195716347}
+  grappleMovement: {fileID: 1195716348}
 --- !u!114 &1195716336
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2862,6 +2768,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5ed3d066bfec5b4c923b8ca4fbdde63, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  groundCheck: {fileID: 1419543249}
+  groundDistance: 0.1
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 8
   isGrounded: 1
   isOnSlope: 0
   slopeAngle: 0
@@ -2897,6 +2808,139 @@ MonoBehaviour:
   dashPressed: 0
   crouchPressed: 0
   crouchHeld: 0
+--- !u!114 &1195716342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1012cac328c59e54c8eafa71bbc31772, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  speed: 6
+  jumpForce: 10
+  gravity: -20
+  jumpBufferTime: 0.2
+  coyoteTime: 0.1
+  dashSpeed: 15
+  dashTime: 0.2
+  slideSpeed: 12
+  slideTime: 0.6
+  slideDeceleration: 10
+  slideSpeedCurve:
+    serializedVersion: 2
+    m_Curve: []
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &1195716343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac7ed95c9f6551747a7b6a0abed0bd24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wallRunSpeed: 8
+  wallCheckDistance: 1.5
+  wallGravity: -5
+  wallLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  wallStickTime: 0.15
+  wallStickForce: 10
+  verticalInfluenceStrength: 5
+  exitVelocityDamp: 0.3
+  wallJumpLockTime: 0.2
+  wallJumpNormalForce: 1.2
+  wallJumpUpForce: 1
+  wallJumpForwardForce: 0.5
+  wallJumpStrength: 10
+  wallJumpMomentumKeep: 0.3
+  wallRunBufferTime: 0.15
+  jumpToWallRunTime: 0.25
+  wallExitCooldown: 0.15
+--- !u!114 &1195716344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32584d09898261b45af458a904ec192e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  jumpBufferCounter: 0
+  coyoteCounter: 0
+  jumpToWallRunTimer: 0
+  wallRunBufferTimer: 0
+  wallJumpLockTimer: 0
+  wallExitTimer: 0
+  wallTimer: 0
+--- !u!114 &1195716345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 448f20bd2f5e92441a429dc95fd75401, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isCrouchingInput: 0
+  isDashing: 0
+  isStateLocked: 0
+  isWallRunning: 0
+  ropeOverrideMovement: 0
+--- !u!114 &1195716346
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5753e9d139fca714b9c2436ed2910fc1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1195716347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77c2ef99bc44ed64ba65b7960cf5c930, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1195716348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195716329}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79ff13d0b57394649959524ca377c4ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  grappleSpeed: 20
+  grappleDuration: 0.25
 --- !u!1 &1204319265
 GameObject:
   m_ObjectHideFlags: 0
@@ -10028,7 +10072,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 2c4c9dab5c0e86642a9567cc4aaf582d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

@@ -11,21 +11,16 @@ public class JumpState : IPlayerState
 
     public void Enter()
     {
-        // 1. 监测按键反应 (在进入跳跃状态时触发)
-        // Debug.Log("<color=cyan>【JumpState】Enter: 触发跳跃指令</color>");
-
-      
+     
         if (player.sensor.isGrounded)
         {
             player.motionData.gravityVelocity.y =
-                player.jumpForce;
+                player.moveConfig.jumpForce;
 
-            player.jumpBufferCounter = 0;
-            player.coyoteCounter = 0;
+            player.runtime.jumpBufferCounter = 0;
+            player.runtime.coyoteCounter = 0;
         }
 
-            // Debug.Log($"<color=yellow>【JumpForce】初始垂直速度: {player.motionData.gravityVelocity.y:F2}</color>");
-        
     }
 
     public void Update()
@@ -37,7 +32,7 @@ public class JumpState : IPlayerState
         Vector3 move = player.transform.right * x + player.transform.forward * z;
 
         
-        player.motionData.moveVelocity = move * player.speed;
+        player.motionData.moveVelocity = move * player.moveConfig.speed;
         player.motionData.currentSpeed = player.motionData.moveVelocity.magnitude;
 
         // 2. 监测竖直方向是否在移动
@@ -51,7 +46,7 @@ public class JumpState : IPlayerState
         // ===== 空中接墙 → 进入跑墙 =====
         if (!player.sensor.isGrounded &&
             player.motionData.currentSpeed > 2f &&
-            player.wallJumpLockTimer <= 0f &&
+            player.runtime.wallJumpLockTimer <= 0f &&
             player.rayDebugger.CheckWall(out Vector3 normal))
             
         {

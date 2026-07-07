@@ -24,6 +24,13 @@ public class RunCamera : MonoBehaviour
 
     public void SetNormal()
     {
+        
+    if (cam == null) 
+        {
+            Debug.LogError("🚨 破案了！RunCamera 里面的 'cam' 变量是空的！");
+            return;
+        }
+
         currentTargetFov = normalFov;
     }
 

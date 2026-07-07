@@ -40,7 +40,9 @@ public class SlideCameraEffect : MonoBehaviour
 
     void HandleHeight()
     {
-        float targetY = player.isCrouchingInput ? crouchOffset : 0f;
+        bool isCrouching = player.GetCurrentState() == player.crouchState;
+
+        float targetY = isCrouching ? crouchOffset : 0f;
 
         currentY = Mathf.Lerp(currentY, targetY, Time.deltaTime * heightSmooth);
 
@@ -51,15 +53,15 @@ public class SlideCameraEffect : MonoBehaviour
 
     void HandleSlideFX()
     {
-        // bool isSliding = player.GetCurrentState() == player.slideState;
+        bool isSliding = player.GetCurrentState() == player.slideState;
 
-        float speedFactor = player.motionData.currentSpeed / player.slideSpeed;
+        float speedFactor = player.motionData.currentSpeed / player.moveConfig.slideSpeed;
         speedFactor = Mathf.Clamp01(speedFactor);
 
         float targetFov = normalFOV;
         float targetTilt = 0f;
 
-        // if (isSliding)
+        if (isSliding)
         {
             float boost = Mathf.Pow(speedFactor, 1.5f);
 

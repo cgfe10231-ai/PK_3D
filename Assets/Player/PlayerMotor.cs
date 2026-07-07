@@ -79,7 +79,7 @@ public class PlayerMotor : MonoBehaviour
         }
         else
         {
-            motionData.gravityVelocity.y += player.gravity * Time.deltaTime;
+            motionData.gravityVelocity.y += player.moveConfig.gravity * Time.deltaTime;
         }
 
 

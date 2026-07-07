@@ -25,10 +25,6 @@ public class CrouchState : IPlayerState
         targetHeight = player.baseHeight * 0.5f;
         currentHeight = player.controller.height;
 
-        // player.controller.height = CrouchHeight;
-        // player.controller.center = new Vector3(0f, CrouchHeight * 0.5f, 0f);
-
-
     }
 
     public void Update()
@@ -47,15 +43,15 @@ public class CrouchState : IPlayerState
         Vector3 move = player.transform.right * x + player.transform.forward * z;
 
         // 这俩一起的  不可拆  第二行是主动更新速度
-        player.motionData.moveVelocity = move * player.speed;
+        player.motionData.moveVelocity = move * player.moveConfig.speed;
         player.motionData.currentSpeed =  player.motionData.moveVelocity.magnitude;
 
         // 松手就起身
         Debug.Log(
-    $"isCrouchingInput = {player.isCrouchingInput}"
+    $"isCrouchingInput = {player.state.isCrouchingInput}"
 );
 
-        if (!player.isCrouchingInput)
+        if (!player.state.isCrouchingInput)
         {
             player.SwitchToRun();
         }
@@ -81,8 +77,7 @@ public class CrouchState : IPlayerState
         Center={player.controller.center}");
 
 
-        // player.controller.height = player.baseHeight;
-        // player.controller.center = new Vector3( 0f, player.baseHeight * 0.5f, 0f);
+        
         player.SetControllerHeight(player.baseHeight);
     }
 
