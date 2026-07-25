@@ -39,12 +39,19 @@ public class SlideCameraEffect : MonoBehaviour
     }
 
     void HandleHeight()
+
     {
-        bool isCrouching = player.GetCurrentState() == player.crouchState;
+        bool isLower =
+            player.GetCurrentState() == player.crouchState ||
+            player.GetCurrentState() == player.slideState;
 
-        float targetY = isCrouching ? crouchOffset : 0f;
+        float targetY = isLower ? crouchOffset : 0f;
 
-        currentY = Mathf.Lerp(currentY, targetY, Time.deltaTime * heightSmooth);
+        currentY =
+        Mathf.MoveTowards(
+            currentY,
+            targetY,
+            heightSmooth * Time.deltaTime);
 
         Vector3 pos = transform.localPosition;
         pos.y = currentY;
@@ -55,7 +62,10 @@ public class SlideCameraEffect : MonoBehaviour
     {
         bool isSliding = player.GetCurrentState() == player.slideState;
 
-        float speedFactor = player.motionData.currentSpeed / player.moveConfig.slideSpeed;
+       float speedFactor =
+    player.motionData.currentSpeed /
+    player.moveConfig.maxSlideSpeed;
+    
         speedFactor = Mathf.Clamp01(speedFactor);
 
         float targetFov = normalFOV;
@@ -70,7 +80,8 @@ public class SlideCameraEffect : MonoBehaviour
 
             // ✅ 速度抖动
             float shake = Mathf.Sin(Time.time * 20f) * 0.05f * boost;
-            transform.localPosition += new Vector3(0, shake, 0);
+
+            // transform.localPosition += new Vector3(0, shake, 0);
         }
 
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, Time.deltaTime * fovSmooth);

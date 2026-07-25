@@ -22,8 +22,21 @@ public class PlayerJumpSystem : MonoBehaviour
 
     void HandleSlide()
     {
-        if (player.inputData.crouchPressed)
-            player.TrySlide();
+        // 产生buffer和清掉buffer
+        if (player.inputData.jumpPressed)
+        {
+            player.runtime.jumpBufferCounter =
+                player.moveConfig.jumpBufferTime;
+
+          
+        }
+        else
+        {
+            player.runtime.jumpBufferCounter -= Time.deltaTime;
+
+            if(player.runtime.jumpBufferCounter < 0)
+                player.runtime.jumpBufferCounter = 0;
+        }
     }
 
     void HandleJumpBuffer()

@@ -17,6 +17,7 @@ public class JumpState : IPlayerState
             player.motionData.gravityVelocity.y =
                 player.moveConfig.jumpForce;
 
+// 消费buffer
             player.runtime.jumpBufferCounter = 0;
             player.runtime.coyoteCounter = 0;
         }

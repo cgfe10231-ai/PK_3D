@@ -11,7 +11,8 @@ public class RunState : IPlayerState
 
     public void Enter() 
     {
-        Debug.Log("Enter Run");
+        Debug.Log("<color=green>进入跑步</color>");
+
           player.runCamera.SetNormal();
     }
 
@@ -41,24 +42,33 @@ public class RunState : IPlayerState
         if (player.inputData.jumpPressed &&
             player.sensor.isGrounded &&
             player.sensor.CanStand(player.baseHeight, player.sensor.groundMask) &&
-            !player.state.isWallRunning)
+            !player.state.isWallRunning  &&   player.runtime.jumpBufferCounter > 0f)
         {
             player.SwitchToJump();
             return;
         }
 
-        // ===== 蹲（静止） =====
-        if (player.inputData.crouchHeld && player.motionData.currentSpeed < 0.1f)
+        // 滑铲
+        if(player.inputData.crouchPressed &&
+        player.motionData.currentSpeed > 3f)
         {
-       
-            player.SwitchToCrouch();
+            player.SwitchToSlide();
             return;
         }
+
+//  // ===== 蹲（静止） =====
+        if (player.inputData.crouchHeld && player.motionData.currentSpeed < 0.1f)
+        {
+           player.SwitchToCrouch();
+            return;
+        }
+
+
+
 
         // 冲刺
         if (player.inputData.dashPressed)
         {
-            // Debug.Log($"[RunState] 尝试冲刺 | isGrounded={player.isGrounded} isDashing={player.isDashing} speed={player.motionData.currentSpeed}");
             player.TryDash();
         }
     }

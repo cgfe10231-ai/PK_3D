@@ -21,6 +21,7 @@ public class PlayerMoveConfig : MonoBehaviour
     public float slideSpeed = 12f;
     public float slideTime = 0.6f;
     public float slideDeceleration = 10f;
+    public float maxSlideSpeed = 20f;
 
     [Header("Slide Curve")]
     public AnimationCurve slideSpeedCurve;

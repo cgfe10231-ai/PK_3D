@@ -57,6 +57,10 @@ public class PlayerEnvironmentSensor : MonoBehaviour
         // 留空待扩展
     }
 
+    public bool CanSlide()
+    {
+        return isGrounded;
+    }
 
      public bool CheckWallBelow()
     {
@@ -77,31 +81,6 @@ public class PlayerEnvironmentSensor : MonoBehaviour
  
     public void RecomputeHeight(float newHeight, float baseHeight, float baseCenterY)
     {
-
-        Debug.Log($@"
-        Before
-
-        Position = {transform.position.y}
-
-        Height = {controller.height}
-
-        Center = {controller.center.y}
-
-        Bottom =
-        {transform.position.y + controller.center.y - controller.height * 0.5f}");
-
-
-        Debug.Log($@"
-        After
-
-        Position = {transform.position.y}
-
-        Height = {controller.height}
-
-        Center = {controller.center.y}
-
-        Bottom =
-        {transform.position.y + controller.center.y - controller.height * 0.5f}");
 
     }
 

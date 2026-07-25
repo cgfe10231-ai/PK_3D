@@ -53,6 +53,7 @@ public class PlayerController : MonoBehaviour
     public PlayerInput inputData;
     public PlayerMoveConfig moveConfig;
     public PlayerWallConfig wallConfig;
+    public PlayerSlideConfig slideConfig;
     public PlayerRuntimeData runtime;
     public PlayerStateData state;
     public PlayerWallSystem wallSystem;
@@ -68,6 +69,7 @@ public class PlayerController : MonoBehaviour
         inputData = GetComponent<PlayerInput>();
         moveConfig = GetComponent<PlayerMoveConfig>();
         wallConfig = GetComponent<PlayerWallConfig>();
+        slideConfig = GetComponent<PlayerSlideConfig>();
         runtime = GetComponent<PlayerRuntimeData>();
         state = GetComponent<PlayerStateData>();
         wallSystem = GetComponent<PlayerWallSystem>();
@@ -122,6 +124,12 @@ public class PlayerController : MonoBehaviour
 
     public void SwitchToRun()
     {
+
+  Debug.LogError(
+        "SwitchToRun()\n" +
+        System.Environment.StackTrace
+    );
+
         if (state.isStateLocked ) return;
         stateMachine.SwitchState(runState);
     }
@@ -133,7 +141,9 @@ public class PlayerController : MonoBehaviour
     }
 
     public void SwitchToDash() { stateMachine.SwitchState(dashState); }
-    public void SwitchToSlide() { stateMachine.SwitchState(slideState); }
+    public void SwitchToSlide() {
+         Debug.Log("<color=red>SwitchToSlide()</color>");
+         stateMachine.SwitchState(slideState); }
     
     public void TryDash() { SwitchToDash(); }
 
@@ -153,7 +163,7 @@ public class PlayerController : MonoBehaviour
 
     public void SwitchToCrouch()
     {
-        Debug.Log("<color=red>SwitchToCrouch()</color>");
+      
         stateMachine.SwitchState(crouchState);
     }
 

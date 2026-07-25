@@ -14,9 +14,12 @@ public class PlayerInput : MonoBehaviour
     {
         moveInput.x = Input.GetAxisRaw("Horizontal");
         moveInput.y = Input.GetAxisRaw("Vertical");
+
         jumpPressed = Input.GetKeyDown(KeyCode.Space);
         dashPressed = Input.GetKeyDown(KeyCode.LeftShift);
-        crouchPressed = Input.GetKeyDown(KeyCode.LeftControl);
-        crouchHeld = Input.GetKey(KeyCode.LeftControl);
+        
+        crouchPressed = Input.GetKeyDown(KeyCode.Q);
+        crouchHeld = Input.GetKey(KeyCode.Q);
+
     }
 }

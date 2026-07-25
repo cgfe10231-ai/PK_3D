@@ -91,6 +91,11 @@ public class PlayerMotor : MonoBehaviour
 
     void HandleMomentum()
     {
+
+// 防PlayerMotor 把 Slide 自己的速度吃掉了
+ if (player.GetCurrentState() is SlideState)
+        return;
+
         motionData.momentumVelocity =
             Vector3.MoveTowards(
                 motionData.momentumVelocity,

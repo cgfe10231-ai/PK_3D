@@ -1,13 +1,9 @@
 using UnityEngine;
-// 抖动不是这个脚本的锅
+// 蹲下
 
 public class CrouchState : IPlayerState
 {
     private PlayerController player;
-
-    private float originalHeight;
-    private float crouchHeightMultiplier = 0.5f;
-
     private float targetHeight;
     private float currentHeight;
     public  float CrouchHeight;
@@ -21,10 +17,12 @@ public class CrouchState : IPlayerState
 
     public void Enter()
     {
+Debug.Log("<color=blue>进入下蹲</color>");
 
         targetHeight = player.baseHeight * 0.5f;
         currentHeight = player.controller.height;
 
+        player.SetControllerHeight(targetHeight);
     }
 
     public void Update()
@@ -35,10 +33,9 @@ public class CrouchState : IPlayerState
         player.SetControllerHeight(currentHeight);
 
 
-        Debug.Log("<color=cyan>Crouch Update</color>");
         // // 移动（不减速！你要求的）
-        float x = Input.GetAxis("Horizontal");
-        float z = Input.GetAxis("Vertical");
+        float x = player.inputData.moveInput.x;
+        float z = player.inputData.moveInput.y;
 
         Vector3 move = player.transform.right * x + player.transform.forward * z;
 
@@ -47,9 +44,7 @@ public class CrouchState : IPlayerState
         player.motionData.currentSpeed =  player.motionData.moveVelocity.magnitude;
 
         // 松手就起身
-        Debug.Log(
-    $"isCrouchingInput = {player.state.isCrouchingInput}"
-);
+
 
         if (!player.state.isCrouchingInput)
         {
@@ -71,13 +66,6 @@ public class CrouchState : IPlayerState
 
     public void Exit()
     {
-
-        Debug.Log($@"Exit Crouch
-        Height={player.controller.height}
-        Center={player.controller.center}");
-
-
-        
         player.SetControllerHeight(player.baseHeight);
     }
 
