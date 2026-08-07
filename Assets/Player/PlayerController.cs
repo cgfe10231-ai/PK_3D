@@ -7,6 +7,8 @@ public class PlayerController : MonoBehaviour
     [Header("Detector")]
     public PlayerRayDebugger rayDebugger;
 
+    
+
 
     // 绳索模块
     [Header("Rope")]
@@ -27,6 +29,8 @@ public class PlayerController : MonoBehaviour
 
 // 初始化和引用
     private PlayerStateMachine stateMachine;
+    public PlayerStateMachine StateMachine =>
+    stateMachine;
     public float baseHeight;
     public float baseCenterY;
     public RunState runState;
@@ -54,11 +58,21 @@ public class PlayerController : MonoBehaviour
     public PlayerMoveConfig moveConfig;
     public PlayerWallConfig wallConfig;
     public PlayerSlideConfig slideConfig;
+
+    public PlayerColliderMotor colliderMotor;
     public PlayerRuntimeData runtime;
     public PlayerStateData state;
     public PlayerWallSystem wallSystem;
     public PlayerJumpSystem jumpSystem;
     public PlayerGrappleMovement grappleMovement;
+// 新的技能
+    public MomentumAimIndicator aimIndicator;
+    public MomentumBurstState momentumBurstState;
+    public MomentumAimState momentumAimState;
+    public MomentumChargeSystem momentumCharge;
+
+    internal QueryTriggerInteraction wallLayer;
+
 
     void Start()
     {
@@ -74,8 +88,10 @@ public class PlayerController : MonoBehaviour
         state = GetComponent<PlayerStateData>();
         wallSystem = GetComponent<PlayerWallSystem>();
         jumpSystem = GetComponent<PlayerJumpSystem>();
+        colliderMotor = GetComponent<PlayerColliderMotor>();
         grappleMovement = GetComponent<PlayerGrappleMovement>();
         runCamera = GetComponentInChildren<RunCamera>();
+  
 
         baseHeight = controller.height;
         baseCenterY = controller.center.y;
@@ -88,7 +104,9 @@ public class PlayerController : MonoBehaviour
         slideState = new SlideState(this);
         crouchState = new CrouchState(this);
         wallRunState = new WallRunState(this);
-
+        momentumBurstState = new MomentumBurstState(this);
+        momentumAimState = new MomentumAimState(this);
+        momentumCharge = GetComponent<MomentumChargeSystem>();
         ropeController = new RopeController(this);
 
         stateMachine.SwitchState(runState);
@@ -107,12 +125,12 @@ public class PlayerController : MonoBehaviour
         jumpSystem.Tick();
         grappleMovement.Tick();
 
-        // ===== 状态机 =====
-        if (!state.isStateLocked)
-            stateMachine.Update();
+        HandleMomentumBurstInput();
 
-      
-    //  绳索优先级覆盖
+        // ===== 状态机 =====
+        if (!state.isStateLocked && !state.ropeOverrideMovement)
+            stateMachine.Update();
+        //  绳索优先级覆盖
         if (!state.ropeOverrideMovement)
         {
             if (!state.isWallRunning)
@@ -124,11 +142,8 @@ public class PlayerController : MonoBehaviour
 
     public void SwitchToRun()
     {
-
-  Debug.LogError(
-        "SwitchToRun()\n" +
-        System.Environment.StackTrace
-    );
+// 谁在无条件调用它，堆栈第一行会清清楚楚写出来
+    Debug.LogError("<color=red><b>【警报】是谁在强制调用 SwitchToRun() 强行让角色站起来？！\n</b></color>" + System.Environment.StackTrace);
 
         if (state.isStateLocked ) return;
         stateMachine.SwitchState(runState);
@@ -140,16 +155,30 @@ public class PlayerController : MonoBehaviour
         stateMachine.SwitchState(jumpState);
     }
 
-    public void SwitchToDash() { stateMachine.SwitchState(dashState); }
+    public void SwitchToDash()
+{
+    if(sensor.isHeadBlocked)
+        return;
+
+    stateMachine.SwitchState(dashState);
+}
     public void SwitchToSlide() {
          Debug.Log("<color=red>SwitchToSlide()</color>");
          stateMachine.SwitchState(slideState); }
     
     public void TryDash() { SwitchToDash(); }
 
-    public void TrySlide()
+   public void TrySlide()
     {
-        if (sensor.isGrounded && !state.isDashing && motionData.currentSpeed > 0.1f)
+        if(sensor.isHeadBlocked)
+            return;
+
+
+        if(
+            sensor.isGrounded &&
+            !state.isDashing &&
+            motionData.currentSpeed > 0.1f
+        )
         {
             SwitchToSlide();
         }
@@ -175,6 +204,34 @@ public class PlayerController : MonoBehaviour
         wallRunLockTimer = wallRunLockTime;
 
     }
+
+
+   private void HandleMomentumBurstInput()
+{
+
+    if(inputData.momentumPressed)
+    {
+
+        if(!momentumCharge.IsFull)
+            return;
+
+
+        // 地面不能开
+
+        if(sensor.isGrounded)
+            return;
+
+
+        stateMachine.SwitchState(
+            momentumAimState
+        );
+
+    }
+
+}
+
+
+
 // 镜头射线检测
     public Camera MainCamera
     {
@@ -183,6 +240,16 @@ public class PlayerController : MonoBehaviour
             return runCamera.cam;
         }
     }
+
+
+public void SwitchToMomentumBurst(Vector3 dir)
+{
+    
+    momentumBurstState.SetDirection(dir);
+    
+    stateMachine.SwitchState(momentumBurstState);
+}
+
 
    // ===== 状态机实时 Debug 显示 UI =====
     private void OnGUI()

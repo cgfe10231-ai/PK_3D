@@ -54,7 +54,7 @@ public class PlayerJumpSystem : MonoBehaviour
         player.runtime.jumpBufferCounter -= Time.deltaTime;
 
 
-Debug.Log(player.runtime.jumpBufferCounter);
+// Debug.Log(player.runtime.jumpBufferCounter);
         
         
         if (player.runtime.jumpBufferCounter < 0f)

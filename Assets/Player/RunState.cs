@@ -13,6 +13,12 @@ public class RunState : IPlayerState
     {
         Debug.Log("<color=green>进入跑步</color>");
 
+        if(player.sensor.isHeadBlocked)
+        {
+            player.SwitchToCrouch();
+            return;
+        }
+
           player.runCamera.SetNormal();
     }
 
@@ -41,7 +47,7 @@ public class RunState : IPlayerState
         // ===== 跳 =====
         if (player.inputData.jumpPressed &&
             player.sensor.isGrounded &&
-            player.sensor.CanStand(player.baseHeight, player.sensor.groundMask) &&
+            player.sensor.CanStand(nameof(RunState)) &&
             !player.state.isWallRunning  &&   player.runtime.jumpBufferCounter > 0f)
         {
             player.SwitchToJump();

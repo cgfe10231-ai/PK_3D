@@ -12,7 +12,7 @@ public class JumpState : IPlayerState
     public void Enter()
     {
      
-        if (player.sensor.isGrounded)
+        if (player.sensor.isGrounded  && !player.sensor.isHeadBlocked)
         {
             player.motionData.gravityVelocity.y =
                 player.moveConfig.jumpForce;

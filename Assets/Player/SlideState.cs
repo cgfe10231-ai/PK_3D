@@ -9,6 +9,7 @@ public class SlideState : IPlayerState
 
     // 当前滑铲速度
     private float slideSpeed;
+    private float startSlideSpeed;
 
       // ========= 给镜头读取 =========
     public float Speed01 { get; private set; }
@@ -44,6 +45,7 @@ public class SlideState : IPlayerState
                 0f,
                 player.slideConfig.maxSlideSpeed);
 
+                startSlideSpeed = slideSpeed;
 // 给镜头的
                 Speed01 =
                     slideSpeed /
@@ -52,9 +54,6 @@ public class SlideState : IPlayerState
         player.motionData.momentumVelocity =
             slideDirection * slideSpeed;
 
-        player.SetControllerHeight(
-            player.baseHeight *
-            player.slideConfig.crouchHeight);
 
         stateTimer = 0f;
 
@@ -65,16 +64,7 @@ public class SlideState : IPlayerState
     {
         stateTimer += Time.deltaTime;
 
-        //------------------------------------------------
-        // 离开地面，立即结束滑铲
-        //------------------------------------------------
-
-        // if (!player.sensor.isGrounded)
-        // {
-        //     player.SwitchToRun();
-        //     return;
-        // }
-
+      
         //------------------------------------------------
         // 跳跃
         //------------------------------------------------
@@ -148,11 +138,24 @@ public class SlideState : IPlayerState
         // 清掉微调移动
         player.motionData.moveVelocity = Vector3.zero;
 
+       
+
         Speed01 = 0f;
 
         Debug.Log("Slide Exit");
     }
 
+    public float SlidePercent
+    {
+        get
+        {
+            if (startSlideSpeed <= 0f)
+                return 0f;
 
+            return Mathf.Clamp01(
+                slideSpeed /
+                startSlideSpeed);
+        }
+    }
    
 }

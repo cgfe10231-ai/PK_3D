@@ -16,6 +16,18 @@ public class RopeData : ScriptableObject
 
     public float elasticity = 0f;
 
+    [Header("Basic Swing")]
+    public float autoReleaseTime = 0.8f;
+
+    [Range(0f, 1f)]
+    public float totalVelocityRetain = 0.6f;
+
+    public float minimumForwardSpeed = 12f;
+
+    public float gravityScale = 1f;
+
+    public float minLengthPadding = 0.1f;
+
     [Header("Control")]
     public float swingControl = 2f;
 

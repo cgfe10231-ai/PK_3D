@@ -2,10 +2,18 @@ using UnityEngine;
 
 public class RopeSwingState : IRopeState
 {
-    private RopeController rope;
+    private const float DefaultAutoReleaseTime = 0.8f;
+    private const float TotalVelocityRetain = 0.6f;
+    private const float MinimumForwardSpeed = 10f;
+    private const float GravityScale = 1f;
+    private const float MinLengthPadding = 0.1f;
 
+    private readonly RopeController rope;
+
+    private RopeData config;
     private float swingTimer;
-    private float autoReleaseTime = 0.8f;
+    private float autoReleaseTime = DefaultAutoReleaseTime;
+    private bool previousUseGravity;
 
     public RopeSwingState(RopeController rope)
     {
@@ -16,25 +24,45 @@ public class RopeSwingState : IRopeState
     {
         rope.player.state.ropeOverrideMovement = true;
 
+        previousUseGravity = rope.player.motionData.useGravity;
+        rope.player.motionData.useGravity = false;
+
+        config = rope.currentRope;
         swingTimer = 0f;
+        autoReleaseTime = Mathf.Max(0.01f, GetAutoReleaseTime());
 
-        rope.ropeLength =
-            Vector3.Distance(
-                rope.player.transform.position,
-                rope.grapplePoint);
+        rope.ropeLength = Vector3.Distance(
+            rope.player.transform.position,
+            rope.grapplePoint);
 
-        // 继承真实速度 
-        rope.swingVelocity =
-            rope.player.motionData.currentVelocity;
+        rope.ropeLength = Mathf.Max(rope.ropeLength, rope.player.controller.radius + GetMinLengthPadding());
 
+        Vector3 ropeDir = GetRopeDirection();
+        Vector3 inheritedVelocity = GetInheritedVelocity();
+        Vector3 tangentVelocity = Vector3.ProjectOnPlane(inheritedVelocity, ropeDir);
 
-        // 如果速度太小
-        // 给一个面朝方向的初速度
-        if (rope.swingVelocity.magnitude < 3f)
+        Vector3 forwardTangent = Vector3.ProjectOnPlane(
+            rope.player.transform.forward,
+            ropeDir);
+
+        if (forwardTangent.sqrMagnitude > 0.0001f)
         {
-            rope.swingVelocity =
-                rope.player.transform.forward * 10f;
+            forwardTangent.Normalize();
+
+            float forwardSpeed = Vector3.Dot(tangentVelocity, forwardTangent);
+            float minimumForwardSpeed = GetMinimumForwardSpeed();
+            if (forwardSpeed < minimumForwardSpeed)
+            {
+                tangentVelocity += forwardTangent * (minimumForwardSpeed - forwardSpeed);
+            }
         }
+
+        rope.swingVelocity = tangentVelocity;
+        ClearMotorVelocities();
+
+        Debug.Log(
+            $"<color=#55DDFF><b>[RopeSwing Enter]</b></color> length=<color=#FFFF00>{rope.ropeLength:F2}</color> inherited=<color=#FFFF00>{inheritedVelocity}</color> tangent=<color=#33FF77>{rope.swingVelocity}</color>"
+        );
     }
 
     public void Update()
@@ -42,14 +70,9 @@ public class RopeSwingState : IRopeState
         swingTimer += Time.deltaTime;
 
         Swing();
+        ClearMotorVelocities();
 
-        if (swingTimer >= autoReleaseTime)
-        {
-            ExitSwing();
-            return;
-        }
-
-        if (Input.GetMouseButtonUp(1))
+        if (swingTimer >= autoReleaseTime || Input.GetMouseButtonUp(1))
         {
             ExitSwing();
         }
@@ -58,96 +81,134 @@ public class RopeSwingState : IRopeState
     public void Exit()
     {
         rope.player.state.ropeOverrideMovement = false;
+        rope.player.motionData.useGravity = previousUseGravity;
 
-        Debug.Log("退出摆荡");
+        Debug.Log("<color=#55DDFF><b>[RopeSwing Exit]</b></color>");
     }
 
     private void Swing()
     {
-        Vector3 playerPos =
-            rope.player.transform.position;
-
-        Vector3 ropeDir =
-            (playerPos - rope.grapplePoint).normalized;
-
-        // =====================================
-        // 弱重力
-        // =====================================
+        Vector3 ropeDir = GetRopeDirection();
 
         rope.swingVelocity +=
             Vector3.up *
             rope.player.moveConfig.gravity *
-            0.1f *
+            GetGravityScale() *
             Time.deltaTime;
 
-        // =====================================
-        // 删除拉长绳子的速度
-        // =====================================
+        rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
 
-        rope.swingVelocity =
-            Vector3.ProjectOnPlane(
-                rope.swingVelocity,
-                ropeDir);
+        float retain = Mathf.Clamp01(GetTotalVelocityRetain());
+        float frameDamping = Mathf.Pow(retain, Time.deltaTime / autoReleaseTime);
+        rope.swingVelocity *= frameDamping;
 
-        // =====================================
-        // 移动
-        // =====================================
+        rope.player.controller.Move(rope.swingVelocity * Time.deltaTime);
 
-        rope.player.controller.Move(
-            rope.swingVelocity *
-            Time.deltaTime);
+        EnforceFixedLength();
 
-        // =====================================
-        // 长度限制
-        // 超出才拉回
-        // =====================================
+        Debug.DrawLine(rope.grapplePoint, rope.player.transform.position, Color.red);
+        Debug.DrawRay(rope.player.transform.position, rope.swingVelocity, Color.green);
+    }
 
-        Vector3 offset =
-            rope.player.transform.position -
-            rope.grapplePoint;
+    private Vector3 GetRopeDirection()
+    {
+        Vector3 offset = rope.player.transform.position - rope.grapplePoint;
 
-        float distance =
-            offset.magnitude;
-
-        if (distance > rope.ropeLength)
+        if (offset.sqrMagnitude < 0.0001f)
         {
-            rope.player.transform.position =
-                rope.grapplePoint +
-                offset.normalized *
-                rope.ropeLength;
+            return -rope.player.transform.forward;
         }
 
-        // =====================================
-        // Debug
-        // =====================================
+        return offset.normalized;
+    }
 
-        Debug.DrawLine(
-            rope.grapplePoint,
-            rope.player.transform.position,
-            Color.red);
+    private Vector3 GetInheritedVelocity()
+    {
+        PlayerMotionData motion = rope.player.motionData;
 
-        Debug.DrawRay(
-            rope.player.transform.position,
-            rope.swingVelocity,
-            Color.green);
+        Vector3 inherited =
+            motion.moveVelocity +
+            motion.gravityVelocity +
+            motion.momentumVelocity +
+            motion.externalVelocity;
+
+        if (inherited.sqrMagnitude < 0.01f)
+        {
+            inherited = motion.finalVelocity;
+        }
+
+        if (inherited.sqrMagnitude < 0.01f)
+        {
+            inherited = motion.currentVelocity;
+        }
+
+        return inherited;
+    }
+
+    private float GetAutoReleaseTime()
+    {
+        return config != null ? config.autoReleaseTime : DefaultAutoReleaseTime;
+    }
+
+    private float GetTotalVelocityRetain()
+    {
+        return config != null ? config.totalVelocityRetain : TotalVelocityRetain;
+    }
+
+    private float GetMinimumForwardSpeed()
+    {
+        return config != null ? config.minimumForwardSpeed : MinimumForwardSpeed;
+    }
+
+    private float GetGravityScale()
+    {
+        return config != null ? config.gravityScale : GravityScale;
+    }
+
+    private float GetMinLengthPadding()
+    {
+        return config != null ? config.minLengthPadding : MinLengthPadding;
+    }
+
+    private void EnforceFixedLength()
+    {
+        Vector3 offset = rope.player.transform.position - rope.grapplePoint;
+        float distance = offset.magnitude;
+
+        if (distance <= 0.0001f)
+        {
+            return;
+        }
+
+        Vector3 constrainedPosition = rope.grapplePoint + offset.normalized * rope.ropeLength;
+        Vector3 correction = constrainedPosition - rope.player.transform.position;
+
+        if (correction.sqrMagnitude > 0.000001f)
+        {
+            rope.player.controller.Move(correction);
+        }
+
+        Vector3 ropeDir = GetRopeDirection();
+        rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
+    }
+
+    private void ClearMotorVelocities()
+    {
+        rope.player.motionData.moveVelocity = Vector3.zero;
+        rope.player.motionData.gravityVelocity = Vector3.zero;
+        rope.player.motionData.momentumVelocity = Vector3.zero;
+        rope.player.motionData.externalVelocity = Vector3.zero;
     }
 
     private void ExitSwing()
     {
-        // ?  存疑
-        rope.player.motionData.momentumVelocity =
-            rope.swingVelocity;
-
-            Debug.Log(
-"ExitSwing="
-+ rope.swingVelocity);
-
+        rope.player.motionData.momentumVelocity = rope.swingVelocity;
         rope.isSwinging = false;
 
         Debug.Log(
-            $"摆荡结束 继承速度:{rope.swingVelocity}");
+            $"<color=#55DDFF><b>[RopeSwing Release]</b></color> inherited momentum=<color=#33FF77>{rope.swingVelocity}</color>"
+        );
 
-        rope.stateMachine.SwitchState(
-            new RopeIdleState(rope));
+        rope.stateMachine.SwitchState(new RopeIdleState(rope));
     }
 }

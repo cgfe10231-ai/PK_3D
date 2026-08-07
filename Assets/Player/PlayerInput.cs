@@ -10,6 +10,11 @@ public class PlayerInput : MonoBehaviour
     [HideInInspector] public bool crouchPressed;
     [HideInInspector] public bool crouchHeld;
 
+      // Momentum Rush
+    [HideInInspector] public bool momentumPressed;
+    [HideInInspector] public bool momentumReleased;
+    [HideInInspector] public bool momentumHeld;
+
     void Update()
     {
         moveInput.x = Input.GetAxisRaw("Horizontal");
@@ -20,6 +25,19 @@ public class PlayerInput : MonoBehaviour
         
         crouchPressed = Input.GetKeyDown(KeyCode.Q);
         crouchHeld = Input.GetKey(KeyCode.Q);
+
+         // 右键技能
+
+        momentumPressed =
+            Input.GetMouseButtonDown(1);
+
+
+        momentumReleased =
+            Input.GetMouseButtonUp(1);
+
+
+        momentumHeld =
+            Input.GetMouseButton(1);
 
     }
 }

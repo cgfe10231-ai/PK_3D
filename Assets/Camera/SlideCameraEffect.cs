@@ -5,22 +5,44 @@ public class SlideCameraEffect : MonoBehaviour
     public PlayerController player;
     public Camera cam;
 
-    [Header("高度（蹲）")]
+   [Header("Height")]
+
     public float crouchOffset = -0.6f;
-    public float heightSmooth = 8f;
 
-    private float currentY;
+    // 速度降到多少之前完成下沉
+    [Range(0f,1f)]
+    public float heightFinishPercent = 0.4f;
 
-    [Header("滑铲效果")]
-    public float maxFOV = 85f;
-    public float normalFOV = 60f;
-    public float fovSmooth = 10f;
+    public float heightSmooth = 10f;
 
-    public float maxTilt = 10f;
-    public float tiltSmooth = 8f;
+
+    [Header("FOV")]
+
+    public float normalFOV = 60;
+
+    public float maxFOV = 85;
+
+    // 开始拉伸
+    [Range(0f,1f)]
+    public float fovExpandStart = 1.0f;
+
+    // 开始缩回
+    [Range(0f,1f)]
+    public float fovRecoverStart = 0.35f;
+
+    public float fovSmooth = 10;
+
+
+    [Header("Roll")]
+
+    public float maxTilt = 8;
+
+    public float tiltSmooth = 10;
+
 
     private float currentTilt;
-
+    private float currentY;
+    
     void Start()
     {
         if (player == null)
@@ -41,11 +63,34 @@ public class SlideCameraEffect : MonoBehaviour
     void HandleHeight()
 
     {
-        bool isLower =
-            player.GetCurrentState() == player.crouchState ||
-            player.GetCurrentState() == player.slideState;
+        
+        float targetY = 0f;
 
-        float targetY = isLower ? crouchOffset : 0f;
+#pragma warning disable CS0252 // 可能非有意的引用比较；左侧需要强制转换
+        if (player.GetCurrentState() == player.slideState)
+        {
+            float percent =
+                player.slideState.SlidePercent;
+
+            float heightPercent =
+                Mathf.InverseLerp(
+                    1f,
+                    0.4f,
+                    percent);
+
+            targetY =
+                Mathf.Lerp(
+                    0f,
+                    crouchOffset,
+                    heightPercent);
+        }
+        else if (player.GetCurrentState() == player.crouchState)
+        {
+            targetY = crouchOffset;
+        }
+#pragma warning restore CS0252 // 可能非有意的引用比较；左侧需要强制转换
+
+
 
         currentY =
         Mathf.MoveTowards(
@@ -62,10 +107,17 @@ public class SlideCameraEffect : MonoBehaviour
     {
         bool isSliding = player.GetCurrentState() == player.slideState;
 
-       float speedFactor =
-    player.motionData.currentSpeed /
-    player.moveConfig.maxSlideSpeed;
-    
+
+
+        float speedFactor = 0f;
+        if (player.GetCurrentState() == player.slideState)
+        {
+            speedFactor =
+                player.slideState.SlidePercent;
+        }
+        
+
+
         speedFactor = Mathf.Clamp01(speedFactor);
 
         float targetFov = normalFOV;
@@ -73,15 +125,40 @@ public class SlideCameraEffect : MonoBehaviour
 
         if (isSliding)
         {
-            float boost = Mathf.Pow(speedFactor, 1.5f);
+          
+            const float openNode = 0.85f;
+            const float closeNode = 0.15f;
 
-            targetFov = Mathf.Lerp(normalFOV, maxFOV, boost);
-            targetTilt = Mathf.Lerp(0f, maxTilt, boost);
+            float fovFactor = 0f;
 
-            // ✅ 速度抖动
-            float shake = Mathf.Sin(Time.time * 20f) * 0.05f * boost;
+            if (speedFactor > openNode)
+            {
+                fovFactor =
+                    Mathf.InverseLerp(
+                        1f,
+                        openNode,
+                        speedFactor);
+            }
+            else if (speedFactor > closeNode)
+            {
+                fovFactor = 1f;
+            }
+            else
+            {
+                fovFactor =
+                    Mathf.InverseLerp(
+                        0f,
+                        closeNode,
+                        speedFactor);
+            }
 
-            // transform.localPosition += new Vector3(0, shake, 0);
+            targetFov =
+            Mathf.Lerp(
+                normalFOV,
+                maxFOV,
+                fovFactor);
+
+        
         }
 
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, Time.deltaTime * fovSmooth);

@@ -17,21 +17,13 @@ public class CrouchState : IPlayerState
 
     public void Enter()
     {
-Debug.Log("<color=blue>进入下蹲</color>");
+        // targetHeight = player.baseHeight * 0.5f;
+        // currentHeight = player.controller.height;
 
-        targetHeight = player.baseHeight * 0.5f;
-        currentHeight = player.controller.height;
-
-        player.SetControllerHeight(targetHeight);
     }
 
     public void Update()
     {
-
-
-        currentHeight = Mathf.MoveTowards( currentHeight, targetHeight, crouchSpeed * Time.deltaTime);
-        player.SetControllerHeight(currentHeight);
-
 
         // // 移动（不减速！你要求的）
         float x = player.inputData.moveInput.x;
@@ -45,10 +37,21 @@ Debug.Log("<color=blue>进入下蹲</color>");
 
         // 松手就起身
 
-
         if (!player.state.isCrouchingInput)
         {
+            Debug.Log("Before CanStand " + player.transform.position);
+
+            bool canStand = player.sensor.CanStand(nameof(CrouchState));
+
+            Debug.Log("After CanStand " + player.transform.position);
+
+            if (!canStand)
+            {
+                return;
+            }
+
             player.SwitchToRun();
+            return;
         }
 
         // 可以冲刺
@@ -66,7 +69,7 @@ Debug.Log("<color=blue>进入下蹲</color>");
 
     public void Exit()
     {
-        player.SetControllerHeight(player.baseHeight);
+       
     }
 
 }
