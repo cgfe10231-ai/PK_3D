@@ -5,6 +5,8 @@ public class MomentumAimState : IPlayerState
 {
 
     private PlayerController player;
+    private float aimTimer;
+    public float maxAimTime = 2f;
 
 
     public MomentumAimState(PlayerController player)
@@ -17,18 +19,47 @@ public class MomentumAimState : IPlayerState
     public void Enter()
     {
 
-        // 时间减缓
-        Time.timeScale = 0.2f;
+      if(player.aimIndicator == null)
+    {
+        Debug.LogError(
+            "MomentumAimState: aimIndicator没有绑定"
+        );
+
+        return;
+    }
 
 
-        player.aimIndicator.StartAim();
+    player.aimIndicator.StartAim();
 
+    Time.timeScale = 0.2f;
     }
 
 
 
     public void Update()
     {
+
+
+        aimTimer += Time.unscaledDeltaTime;
+        if(aimTimer >= maxAimTime)
+        {
+            player.StateMachine.SwitchState(
+                player.runState
+            );
+
+            return;
+        }
+
+        // 落地，取消瞄准
+    if(player.sensor.isGrounded)
+    {
+        player.StateMachine.SwitchState(
+            player.runState
+        );
+
+        return;
+    }
+
 
         // 松开右键
 
@@ -53,6 +84,7 @@ public class MomentumAimState : IPlayerState
 
             player.momentumBurstState.SetDirection(dir);
 
+            player.momentumCharge.Consume();
 
             player.StateMachine.SwitchState(
                 player.momentumBurstState
@@ -63,11 +95,11 @@ public class MomentumAimState : IPlayerState
     }
 
 
-
     public void Exit()
     {
 
         Time.timeScale = 1f;
+        player.aimIndicator.StopAim();
 
     }
 

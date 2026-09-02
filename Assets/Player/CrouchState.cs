@@ -39,11 +39,11 @@ public class CrouchState : IPlayerState
 
         if (!player.state.isCrouchingInput)
         {
-            Debug.Log("Before CanStand " + player.transform.position);
+            // Debug.Log("Before CanStand " + player.transform.position);
 
             bool canStand = player.sensor.CanStand(nameof(CrouchState));
 
-            Debug.Log("After CanStand " + player.transform.position);
+            // Debug.Log("After CanStand " + player.transform.position);
 
             if (!canStand)
             {

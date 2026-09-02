@@ -1,5 +1,5 @@
 using UnityEngine;
-// 动量槽脚本  
+// 动量槽脚本   是槽
 public class MomentumChargeSystem : MonoBehaviour
 {
 
@@ -8,11 +8,32 @@ public class MomentumChargeSystem : MonoBehaviour
     public float maxCharge = 100f;
     public float currentCharge;
 
+      [Header("Cooldown")]
+    public float cooldownTime = 2f;
+
+    private float cooldownTimer;
+
+
     [Header("Gain")]
     public float gainSpeed = 20f;
 
     public bool IsFull =>
         currentCharge >= maxCharge;
+
+
+
+    public bool IsCoolingDown =>
+        cooldownTimer > 0f;
+
+
+
+    void Update()
+    {
+        if(cooldownTimer > 0)
+        {
+            cooldownTimer -= Time.deltaTime;
+        }
+    }
 
 
     public void AddMomentum(float amount)

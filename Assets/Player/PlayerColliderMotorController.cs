@@ -88,9 +88,6 @@ public class PlayerColliderMotor : MonoBehaviour
         if (Mathf.Approximately(controller.height, targetHeight))
             return;
 
-Debug.Log(
-$"[ColliderMotor] BEFORE height={controller.height} center={controller.center} posY={transform.position.y}"
-);
 
             
 
@@ -125,13 +122,7 @@ $"[ColliderMotor] BEFORE height={controller.height} center={controller.center} p
             float upwardOffset = (newHeight - currentHeight) * 0.5f;
             transform.position += Vector3.up * upwardOffset;
         }
-    
-    Debug.Log(
-$"HEIGHT CHANGE height:{controller.height} center:{controller.center.y} posY:{transform.position.y}"
-);
-    
-    
-    
+     
     }
     
 }

@@ -163,20 +163,20 @@ public class PlayerEnvironmentSensor : MonoBehaviour
         hasStableStandFoot = true;
     }
 
-    string statusColor = blocked ? "#FF3333" : "#33FF77";
-    string dropColor = footDropped ? "#FFAA00" : "#66CCFF";
-    string groundMaskStatus = blocked
-        ? "<color=#FF3333>[HIT / 命中 GroundMask] 有障碍物阻挡</color>"
-        : "<color=#33FF77>[MISS / 未命中 GroundMask] 空间干净</color>";
+    // string statusColor = blocked ? "#FF3333" : "#33FF77";
+    // string dropColor = footDropped ? "#FFAA00" : "#66CCFF";
+    // string groundMaskStatus = blocked
+    //     ? "<color=#FF3333>[HIT / 命中 GroundMask] 有障碍物阻挡</color>"
+    //     : "<color=#33FF77>[MISS / 未命中 GroundMask] 空间干净</color>";
 
-    Debug.Log(
-        $"<color={statusColor}><b>[CanStand]</b></color> Time={Time.time:F2} Source=<color=#FFFF00>{source}</color> Result=<color={statusColor}><b>{!blocked}</b></color> Blocked={blocked}\n" +
-        $"-> <color={dropColor}>FootDropFix={footDropped}</color> RawFootY={rawFoot.y:F3} UsedFootY={foot.y:F3} StableFootY={(hasStableStandFoot ? stableStandFootY.ToString("F3") : "NONE")}\n" +
-        $"-> GroundMask State: {groundMaskStatus}\n" +
-        $"-> Pos: <color=#66CCFF>{transform.position}</color>\n" +
-        $"-> Controller: height={controller.height}, center={controller.center}, radius={radius}\n" +
-        $"-> Player: standHeight={standHeight}\n" +
-        $"-> Calculated: rawFoot={rawFoot}, usedFoot={foot}, bottom={bottom}, top={top}");
+    // Debug.Log(
+    //     $"<color={statusColor}><b>[CanStand]</b></color> Time={Time.time:F2} Source=<color=#FFFF00>{source}</color> Result=<color={statusColor}><b>{!blocked}</b></color> Blocked={blocked}\n" +
+    //     $"-> <color={dropColor}>FootDropFix={footDropped}</color> RawFootY={rawFoot.y:F3} UsedFootY={foot.y:F3} StableFootY={(hasStableStandFoot ? stableStandFootY.ToString("F3") : "NONE")}\n" +
+    //     $"-> GroundMask State: {groundMaskStatus}\n" +
+    //     $"-> Pos: <color=#66CCFF>{transform.position}</color>\n" +
+    //     $"-> Controller: height={controller.height}, center={controller.center}, radius={radius}\n" +
+    //     $"-> Player: standHeight={standHeight}\n" +
+    //     $"-> Calculated: rawFoot={rawFoot}, usedFoot={foot}, bottom={bottom}, top={top}");
 
     return !blocked;
 }

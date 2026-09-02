@@ -56,6 +56,32 @@ public class JumpState : IPlayerState
             return;
         }
 
+
+          if(!player.sensor.isGrounded)
+    {
+
+        if(player.inputData.momentumPressed)
+        {
+
+            // if(!player.momentumCharge.IsFull)
+            //     return;
+
+
+        if(player.momentumCharge.IsCoolingDown)
+            return;
+
+
+
+            player.StateMachine.SwitchState(
+                player.momentumAimState
+            );
+
+            return;
+        }
+
+    }
+
+
         // 落地回到Run
         if (player.sensor.isGrounded && player.motionData.gravityVelocity.y <= 0)
         {

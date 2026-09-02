@@ -7,9 +7,6 @@ public class PlayerController : MonoBehaviour
     [Header("Detector")]
     public PlayerRayDebugger rayDebugger;
 
-    
-
-
     // 绳索模块
     [Header("Rope")]
     public RopeData currentRope;
@@ -70,6 +67,13 @@ public class PlayerController : MonoBehaviour
     public MomentumBurstState momentumBurstState;
     public MomentumAimState momentumAimState;
     public MomentumChargeSystem momentumCharge;
+    public SecondBurstState secondBurstState;
+    public SecondAimState secondAimState;
+    public SecondBurstCamera secondBurstCamera;
+    public BurstWindowState  burstWindowState;
+    public SecondBurstOverlay secondBurstOverlay;
+    public GameObject startPoint;
+    public GameObject endPoint;
 
     internal QueryTriggerInteraction wallLayer;
 
@@ -90,8 +94,19 @@ public class PlayerController : MonoBehaviour
         jumpSystem = GetComponent<PlayerJumpSystem>();
         colliderMotor = GetComponent<PlayerColliderMotor>();
         grappleMovement = GetComponent<PlayerGrappleMovement>();
+        momentumCharge = GetComponent<MomentumChargeSystem>();
+        aimIndicator = GetComponent<MomentumAimIndicator>();
         runCamera = GetComponentInChildren<RunCamera>();
-  
+
+        if(secondBurstCamera == null)
+        {
+            secondBurstCamera = GetComponentInChildren<SecondBurstCamera>();
+        }
+        if(secondBurstCamera == null && Camera.main != null)
+        {
+            secondBurstCamera = Camera.main.GetComponent<SecondBurstCamera>();
+        }
+        
 
         baseHeight = controller.height;
         baseCenterY = controller.center.y;
@@ -106,7 +121,9 @@ public class PlayerController : MonoBehaviour
         wallRunState = new WallRunState(this);
         momentumBurstState = new MomentumBurstState(this);
         momentumAimState = new MomentumAimState(this);
-        momentumCharge = GetComponent<MomentumChargeSystem>();
+        burstWindowState = new BurstWindowState(this);
+        secondBurstState = new SecondBurstState(this);
+        secondAimState = new SecondAimState(this);
         ropeController = new RopeController(this);
 
         stateMachine.SwitchState(runState);
@@ -125,7 +142,7 @@ public class PlayerController : MonoBehaviour
         jumpSystem.Tick();
         grappleMovement.Tick();
 
-        HandleMomentumBurstInput();
+        // HandleMomentumBurstInput();
 
         // ===== 状态机 =====
         if (!state.isStateLocked && !state.ropeOverrideMovement)
@@ -142,9 +159,6 @@ public class PlayerController : MonoBehaviour
 
     public void SwitchToRun()
     {
-// 谁在无条件调用它，堆栈第一行会清清楚楚写出来
-    Debug.LogError("<color=red><b>【警报】是谁在强制调用 SwitchToRun() 强行让角色站起来？！\n</b></color>" + System.Environment.StackTrace);
-
         if (state.isStateLocked ) return;
         stateMachine.SwitchState(runState);
     }
@@ -204,32 +218,6 @@ public class PlayerController : MonoBehaviour
         wallRunLockTimer = wallRunLockTime;
 
     }
-
-
-   private void HandleMomentumBurstInput()
-{
-
-    if(inputData.momentumPressed)
-    {
-
-        if(!momentumCharge.IsFull)
-            return;
-
-
-        // 地面不能开
-
-        if(sensor.isGrounded)
-            return;
-
-
-        stateMachine.SwitchState(
-            momentumAimState
-        );
-
-    }
-
-}
-
 
 
 // 镜头射线检测

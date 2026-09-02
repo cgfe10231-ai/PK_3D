@@ -15,9 +15,7 @@ public class PositionWatcher : MonoBehaviour
     {
         if(Mathf.Abs(transform.position.y - last.y) > 0.05f)
         {
-            Debug.LogError(
-                $"Y被修改 {last.y} -> {transform.position.y}"
-            );
+            
         }
 
         last = transform.position;

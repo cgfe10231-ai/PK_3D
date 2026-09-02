@@ -33,4 +33,5 @@ public class RopePoint : MonoBehaviour
             ? targetMaterial
             : idleMaterial;
     } 
+    
 } 

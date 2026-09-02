@@ -51,6 +51,13 @@ public class PlayerMotor : MonoBehaviour
 
     void Update()
     {
+
+Debug.Log(
+        $"<color=yellow>[PlayerMotor]</color> " +
+        $"momentumVelocity={motionData.momentumVelocity}"
+    );
+
+
         HandleGravity();
 
         HandleMomentum();
@@ -60,57 +67,22 @@ public class PlayerMotor : MonoBehaviour
             motionData.gravityVelocity +
             motionData.momentumVelocity +
             motionData.externalVelocity;
-
-        // motionData.finalVelocity = finalVelocity;
-
-        // controller.Move(finalVelocity * Time.deltaTime);
-
-        // motionData.currentVelocity =
-        //     (transform.position - lastPosition) /
-        //     Time.deltaTime;
+            
+            motionData.finalVelocity = finalVelocity;
 
 
+            Vector3 before = transform.position;
 
-        motionData.finalVelocity = finalVelocity;
+            controller.Move(finalVelocity * Time.deltaTime);
 
-
-Vector3 before = transform.position;
-
-
-
-// Original gray log:
-// Debug.Log(
-// $"gravity:{motionData.gravityVelocity.y} " +
-// $"momentum:{motionData.momentumVelocity.y} " +
-// $"external:{motionData.externalVelocity.y}"
-// );
-Debug.Log(
-    $"<color=#88DDFF>[Motor Velocity]</color> gravity=<color=#FFFF00>{motionData.gravityVelocity.y:F3}</color> " +
-    $"momentumY=<color=#FFFF00>{motionData.momentumVelocity.y:F3}</color> " +
-    $"externalY=<color=#FFFF00>{motionData.externalVelocity.y:F3}</color> " +
-    $"posYBeforeMove=<color=#66CCFF>{before.y:F3}</color>"
-);
-
-
-
-controller.Move(finalVelocity * Time.deltaTime);
-
-Vector3 after = transform.position;
+            Vector3 after = transform.position;
 
 
 if(Mathf.Abs(after.y - before.y) > 0.01f)
 {
     string moveColor = after.y > before.y ? "#FFAA00" : "#FF3333";
 
-    // Original gray log:
-    // Debug.Log(
-    //     $"[Motor Move Y Change] {before.y} -> {after.y} \n" +
-    //     $"finalVelocity={finalVelocity}"
-    // );
-    Debug.Log(
-        $"<color={moveColor}><b>[Motor Move Y Change]</b></color> beforeY=<color=#FFAA00>{before.y:F3}</color> -> afterY=<color=#33FF77>{after.y:F3}</color>\n" +
-        $"finalVelocity=<color=#FFFF00>{finalVelocity}</color>"
-    );
+   
 }
 
 
@@ -154,6 +126,10 @@ motionData.currentVelocity =
 
 // 防PlayerMotor 把 Slide 自己的速度吃掉了
  if (player.GetCurrentState() is SlideState)
+        return;
+
+
+    if (player.GetCurrentState() is MomentumBurstState)
         return;
 
         motionData.momentumVelocity =
