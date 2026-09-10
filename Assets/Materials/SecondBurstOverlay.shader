@@ -10,6 +10,9 @@ Shader "UI/SecondBurstOverlay"
 
         _Softness ("Edge Softness", Range(0.0, 0.2)) =
             0.03
+
+        _Aspect ("Viewport Aspect", Float) =
+            1.0
     }
 
 
@@ -60,7 +63,14 @@ Shader "UI/SecondBurstOverlay"
             fixed4 _Color;
 
             float _SquareSize;
+
             float _Softness;
+
+            // =====================================
+            // ★ 这一行之前漏掉了
+            // =====================================
+
+            float _Aspect;
 
 
             v2f vert(appdata v)
@@ -80,7 +90,7 @@ Shader "UI/SecondBurstOverlay"
             fixed4 frag(v2f i) : SV_Target
             {
                 // =====================================
-                // 1. 把 UV 的中心移动到 0
+                // 1. UV 中心化
                 // =====================================
 
                 float2 centered =
@@ -88,39 +98,29 @@ Shader "UI/SecondBurstOverlay"
 
 
                 // =====================================
-                // 2. SecondBurstOverlay 的实际比例
+                // 2. 使用统一尺寸源传入的 Aspect
                 //
-                // 你的 Overlay：
-                //
-                // Width  = 420
-                // Height = 356
-                //
-                // 420 / 356 = 1.179775
+                // 不再写死：
+                // 420 / 356
                 // =====================================
 
                 float aspect =
-                    420.0 / 356.0;
+                    _Aspect;
 
 
                 // =====================================
                 // 3. 修正 X
-                //
-                // UV 本身是 1 × 1。
-                //
-                // 但你的 UI 是 420 × 356。
-                //
-                // 所以必须把 X 按实际比例修正。
                 // =====================================
 
-                centered.x /= aspect;
+                if (aspect > 0.0001)
+                {
+                    centered.x *=
+                        aspect;
+                }
 
 
                 // =====================================
-                // 4. 计算距离中心的距离
-                //
-                // X 和 Y 现在使用同一个实际尺度。
-                //
-                // max() 会形成正方形。
+                // 4. 计算距离中心
                 // =====================================
 
                 float distanceFromCenter =
@@ -139,13 +139,7 @@ Shader "UI/SecondBurstOverlay"
 
 
                 // =====================================
-                // 6. 计算洞
-                //
-                // 中间：
-                // mask = 0
-                //
-                // 外围：
-                // mask = 1
+                // 6. 计算幕布遮罩
                 // =====================================
 
                 float mask =

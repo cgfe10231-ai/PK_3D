@@ -3,34 +3,154 @@ using UnityEngine.UI;
 
 // =========================================
 // 第二段瞄准
+//
+// Hierarchy:
+//
+// Canvas
+// └── SecondBurstOverlay
+//     ├── SquareImage
+//     │   └── SecondBurstSquare.cs
+//     │
+//     ├── StartPoint
+//     │
+//     └── EndPoint
+//
+// -----------------------------------------
+// 职责
+//
+// SecondBurstOverlay：
+//     开 / 关全屏幕布
+//     与本状态通信
+//
+// SecondBurstSquare：
+//     控制 SquareImage 的尺寸
+//
+// SecondAimState：
+//     鼠标
+//     点击判定
+//     StartPoint
+//     EndPoint
+//     直线
+//     方向
+//     最终确认
+//
+// -----------------------------------------
+// 流程
+//
+// Overlay.Show()
+//      ↓
+// OverlayReady = true
+//      ↓
+// SecondAimState.Enter()
+//      ↓
+// 鼠标出现
+//      ↓
+// 第一次点击幕布
+//      ↓
+// StartPoint 出现
+//      ↓
+// 第二次点击幕布
+//      ↓
+// EndPoint 出现
+//      ↓
+// 两个点都出现
+//      ↓
+// 生成直线
+//      ↓
+// 等待 ConfirmAim()
+//
+// 注意：
+// 第二次点击不会自动关闭幕布。
 // =========================================
 
 public class SecondAimState : IPlayerState
 {
-    private PlayerController player;
+    // =========================================
+    // 玩家
+    // =========================================
+
+    private readonly PlayerController player;
+
+    // =========================================
+    // 全屏幕布
+    // =========================================
 
     private SecondBurstOverlay overlay;
+
+    // =========================================
+    // 两个点
+    //
+    // 它们属于 SecondBurstOverlay
+    // =========================================
 
     private RectTransform startPointObject;
     private RectTransform endPointObject;
 
+    // =========================================
+    // 两个点的 Overlay Local 坐标
+    //
+    // 用于数学计算
+    // =========================================
+
     private Vector2 startPoint;
     private Vector2 endPoint;
+
+    // =========================================
+    // 两个点是否已经确定
+    // =========================================
 
     private bool hasStartPoint;
     private bool hasEndPoint;
 
+    // =========================================
+    // Overlay → SecondAimState
+    // =========================================
+
     private bool overlayReady;
+
+    // =========================================
+    // 初始化是否成功
+    // =========================================
+
+    private bool initialized;
+
+    // =========================================
+    // 直线
+    // =========================================
 
     private Image straightLine;
 
-    private bool initialized;
-    private Sprite whiteSprite;
+    // =========================================
+    // Point Sprite
+    // =========================================
+
+    private Sprite pointSprite;
+
+    // =========================================
+    // Line Sprite
+    // =========================================
+
+    private Sprite lineSprite;
+
+    // =========================================
+    // 视觉参数
+    // =========================================
+
+    private const float PointSize = 30f;
+    private const float LineWidth = 4f;
+
+    // =========================================
+    // 构造
+    // =========================================
 
     public SecondAimState(PlayerController player)
     {
         this.player = player;
     }
+
+    // =========================================
+    // Overlay → SecondAimState
+    // =========================================
 
     public void SetOverlayReady(bool value)
     {
@@ -43,9 +163,17 @@ public class SecondAimState : IPlayerState
         );
     }
 
+    // =========================================
+    // Enter
+    // =========================================
+
     public void Enter()
     {
         initialized = false;
+
+        // =====================================
+        // 必须先收到 OverlayReady
+        // =====================================
 
         if (!overlayReady)
         {
@@ -56,6 +184,20 @@ public class SecondAimState : IPlayerState
             );
             return;
         }
+
+        // =====================================
+        // Player
+        // =====================================
+
+        if (player == null)
+        {
+            Debug.LogError("[SecondAim] PlayerController = NULL");
+            return;
+        }
+
+        // =====================================
+        // Overlay
+        // =====================================
 
         overlay = player.secondBurstOverlay;
 
@@ -68,9 +210,13 @@ public class SecondAimState : IPlayerState
             return;
         }
 
-        RectTransform squareRect = overlay.SquareRect;
+        // =====================================
+        // SquareImage
+        //
+        // 只用它作为“允许点击区域”
+        // =====================================
 
-        if (squareRect == null)
+        if (overlay.SquareRect == null)
         {
             Debug.LogError(
                 "[SecondAim] " +
@@ -78,6 +224,13 @@ public class SecondAimState : IPlayerState
             );
             return;
         }
+
+        // =====================================
+        // StartPoint
+        // EndPoint
+        //
+        // 都是 Overlay 的直接子物体
+        // =====================================
 
         Transform startTransform = overlay.transform.Find("StartPoint");
         Transform endTransform = overlay.transform.Find("EndPoint");
@@ -100,12 +253,12 @@ public class SecondAimState : IPlayerState
             return;
         }
 
+        // =====================================
+        // RectTransform
+        // =====================================
+
         startPointObject = startTransform.GetComponent<RectTransform>();
         endPointObject = endTransform.GetComponent<RectTransform>();
-
-        PreparePointVisual(startPointObject);
-        PreparePointVisual(endPointObject);
-
 
         if (startPointObject == null)
         {
@@ -126,24 +279,47 @@ public class SecondAimState : IPlayerState
         }
 
         // =====================================
-        // 修订 1：把两个点的坐标系与锚点固定为 Overlay 中心
+        // 准备两个点
         // =====================================
-        ConfigurePoint(startPointObject);
-        ConfigurePoint(endPointObject);
+
+        PreparePointVisual(startPointObject);
+        PreparePointVisual(endPointObject);
+
+        // =====================================
+        // 清空本轮数据
+        // =====================================
 
         hasStartPoint = false;
         hasEndPoint = false;
-
         startPoint = Vector2.zero;
         endPoint = Vector2.zero;
+
+        // =====================================
+        // 点默认隐藏
+        // =====================================
 
         startPointObject.gameObject.SetActive(false);
         endPointObject.gameObject.SetActive(false);
 
+        // =====================================
+        // 创建直线
+        //
+        // 这里只创建
+        // 不显示
+        // =====================================
+
         CreateStraightLine();
+
+        // =====================================
+        // 鼠标出现
+        // =====================================
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+
+        // =====================================
+        // 初始化完成
+        // =====================================
 
         initialized = true;
 
@@ -153,6 +329,10 @@ public class SecondAimState : IPlayerState
             "</color>"
         );
     }
+
+    // =========================================
+    // Update
+    // =========================================
 
     public void Update()
     {
@@ -165,37 +345,45 @@ public class SecondAimState : IPlayerState
         if (overlay == null)
             return;
 
+        // =====================================
         // 第一次点击
+        // =====================================
+
         if (!hasStartPoint)
         {
-            if (
-                Input.GetMouseButtonDown(0) &&
-                TryGetPointOnSquare(out startPoint)
-            )
+            if (Input.GetMouseButtonDown(0) &&
+                TryGetPointOnSquare(
+                    out Vector3 startWorldPosition,
+                    out Vector2 startOverlayPosition
+                ))
             {
+                // -----------------------------
+                // 保存逻辑坐标
+                // -----------------------------
+
+                startPoint = startOverlayPosition;
                 hasStartPoint = true;
 
-                startPointObject.anchoredPosition = startPoint;
+                // -----------------------------
+                // 设置实际 UI 世界位置
+                //
+                // 不使用 anchoredPosition
+                // -----------------------------
+
+                startPointObject.position = startWorldPosition;
+
+                // -----------------------------
+                // 显示
+                // -----------------------------
+
                 startPointObject.gameObject.SetActive(true);
-
-
-                Debug.Log(
-    $"<color=#00FF88>" +
-    $"[SecondAim] START POINT SHOW | " +
-    $"Active=" +
-    $"{startPointObject.gameObject.activeInHierarchy} | " +
-    $"Position=" +
-    $"{startPointObject.anchoredPosition}" +
-    $"</color>"
-);
-
-                // 修订 2：确保点在幕布视觉层之上
                 startPointObject.SetAsLastSibling();
 
                 Debug.Log(
                     "<color=#00FF88>" +
                     "[SecondAim] START POINT = " +
-                    startPoint +
+                    $"Local={startPoint} | " +
+                    $"World={startWorldPosition}" +
                     "</color>"
                 );
 
@@ -203,180 +391,134 @@ public class SecondAimState : IPlayerState
             }
         }
 
+        // =====================================
         // 第二次点击
+        // =====================================
+
         if (hasStartPoint && !hasEndPoint)
         {
-            if (
-                Input.GetMouseButtonDown(0) &&
-                TryGetPointOnSquare(out endPoint)
-            )
+            if (Input.GetMouseButtonDown(0) &&
+                TryGetPointOnSquare(
+                    out Vector3 endWorldPosition,
+                    out Vector2 endOverlayPosition
+                ))
             {
+                // -----------------------------
+                // 保存逻辑坐标
+                // -----------------------------
+
+                endPoint = endOverlayPosition;
                 hasEndPoint = true;
 
-                endPointObject.anchoredPosition =
-               endPoint;
+                // -----------------------------
+                // 设置实际 UI 世界位置
+                // -----------------------------
 
-                endPointObject.gameObject.SetActive(
-                    true
-                );
+                endPointObject.position = endWorldPosition;
+
+                // -----------------------------
+                // 显示
+                // -----------------------------
+
+                endPointObject.gameObject.SetActive(true);
+
+                // =================================
+                // 两个点现在都存在
+                // 才开始画线
+                // =================================
+
+                if (startPointObject.gameObject.activeInHierarchy &&
+                    endPointObject.gameObject.activeInHierarchy)
+                {
+                    UpdateStraightLine();
+                }
 
                 endPointObject.SetAsLastSibling();
 
                 Debug.Log(
                     "<color=#00FF88>" +
-                    "[SecondAim] END POINT SHOW | " +
-                    "Active=" +
-                    endPointObject.gameObject.activeInHierarchy +
-                    " | Position=" +
-                    endPointObject.anchoredPosition +
+                    "[SecondAim] END POINT = " +
+                    $"Local={endPoint} | " +
+                    $"World={endWorldPosition}" +
                     "</color>"
                 );
 
+                Debug.Log(
+                    "<color=#FFD700>" +
+                    "[SecondAim] START ━━━━━━━━━ END" +
+                    "</color>"
+                );
 
                 // =================================
-                // 两个点都已经出现
-                // 现在才允许连线
+                // 注意：
+                //
+                // 不调用 ConfirmAim()
+                // 不关闭 Overlay
+                // 不删除 Line
                 // =================================
-
-                if (
-                    startPointObject.gameObject.activeInHierarchy &&
-                    endPointObject.gameObject.activeInHierarchy
-                )
-                {
-                    UpdateStraightLine();
-
-
-                    Debug.Log(
-                        "<color=#FFD700>" +
-                        "[SecondAim] START ━━━━━━━━━ END" +
-                        "</color>"
-                    );
-                }
 
                 return;
             }
         }
+
+        // =====================================
+        // 两个点已经存在
+        //
+        // 每帧同步直线
+        //
+        // 这样线永远跟着两个点
+        // =====================================
+
+        if (hasStartPoint && hasEndPoint)
+        {
+            UpdateStraightLine();
+        }
     }
 
-    private void PreparePointVisual(
-       RectTransform point
-   )
+    // =========================================
+    // 判断鼠标是否在真正的方形幕布内
+    //
+    // 返回：
+    //
+    // worldPosition
+    //     鼠标对应的 Overlay World Position
+    //
+    // overlayLocalPosition
+    //     同一个位置对应的 Overlay Local Position
+    // =========================================
+
+    private bool TryGetPointOnSquare(
+        out Vector3 worldPosition,
+        out Vector2 overlayLocalPosition
+    )
     {
-        if (point == null)
-            return;
-
-
-        // =====================================
-        // RectTransform
-        // =====================================
-
-        point.anchorMin =
-            new Vector2(0.5f, 0.5f);
-
-        point.anchorMax =
-            new Vector2(0.5f, 0.5f);
-
-        point.pivot =
-            new Vector2(0.5f, 0.5f);
-
-        point.localScale =
-            Vector3.one;
-
-        point.localRotation =
-            Quaternion.identity;
-
-        point.sizeDelta =
-            new Vector2(
-                30f,
-                30f
-            );
-
-
-        // =====================================
-        // Image
-        // =====================================
-
-        Image image =
-            point.GetComponent<Image>();
-
-
-        if (image == null)
-        {
-            image =
-                point.gameObject.AddComponent<Image>();
-        }
-
-
-        image.sprite =
-            GetWhiteSprite();
-
-        image.color =
-            Color.black;
-
-        image.material =
-            null;
-
-        image.maskable =
-            false;
-
-        image.raycastTarget =
-            false;
-
-        image.enabled =
-            true;
-
-
-        // =====================================
-        // CanvasRenderer
-        // =====================================
-
-        CanvasRenderer renderer =
-            point.GetComponent<CanvasRenderer>();
-
-
-        if (renderer != null)
-        {
-            renderer.cull =
-                false;
-        }
-
-
-        // =====================================
-        // CanvasGroup
-        // =====================================
-
-        CanvasGroup group =
-            point.GetComponent<CanvasGroup>();
-
-
-        if (group != null)
-        {
-            group.alpha =
-                1f;
-        }
-
-
-        Debug.Log(
-            "<color=#FF00FF>" +
-            "[SecondAim] POINT CONFIG | " +
-            $"Name={point.name} | " +
-            $"Size={point.rect.size} | " +
-            $"Sprite={(image.sprite != null)}" +
-            "</color>"
-        );
-    }
-
-    private bool TryGetPointOnSquare(out Vector2 position)
-    {
-        position = Vector2.zero;
+        worldPosition = Vector3.zero;
+        overlayLocalPosition = Vector2.zero;
 
         if (overlay == null)
             return false;
+
+        // =====================================
+        // SquareImage
+        // =====================================
 
         RectTransform squareRect = overlay.SquareRect;
 
         if (squareRect == null)
             return false;
+
+        // =====================================
+        // Overlay
+        // =====================================
+
+        RectTransform overlayRect = overlay.GetComponent<RectTransform>();
+
+        if (overlayRect == null)
+            return false;
+
+        // =====================================
+        // Canvas
+        // =====================================
 
         Canvas canvas = squareRect.GetComponentInParent<Canvas>();
 
@@ -389,6 +531,10 @@ public class SecondAimState : IPlayerState
             return false;
         }
 
+        // =====================================
+        // Camera
+        // =====================================
+
         Camera cam = null;
 
         if (canvas.renderMode != RenderMode.ScreenSpaceOverlay)
@@ -396,90 +542,209 @@ public class SecondAimState : IPlayerState
             cam = canvas.worldCamera;
         }
 
-        Vector2 squareLocalPoint;
+        // =====================================
+        // 第一层：
+        //
+        // Screen
+        // →
+        // SquareImage
+        //
+        // 只负责判断是不是幕布内部
+        // =====================================
 
-        if (
-            !RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                squareRect,
-                Input.mousePosition,
-                cam,
-                out squareLocalPoint
-            )
-        )
+        bool insideSquare = RectTransformUtility.RectangleContainsScreenPoint(
+            squareRect,
+            Input.mousePosition,
+            cam
+        );
+
+        if (!insideSquare)
         {
             return false;
         }
 
-        if (!squareRect.rect.Contains(squareLocalPoint))
-        {
-            return false;
-        }
+        // =====================================
+        // 第二层：
+        //
+        // Screen
+        // →
+        // Overlay World
+        // =====================================
 
-        RectTransform overlayRect = overlay.GetComponent<RectTransform>();
-
-        if (overlayRect == null)
-            return false;
-
-        Vector2 overlayLocalPoint;
-
-        if (
-            !RectTransformUtility.ScreenPointToLocalPointInRectangle(
+        if (!RectTransformUtility.ScreenPointToWorldPointInRectangle(
                 overlayRect,
                 Input.mousePosition,
                 cam,
-                out overlayLocalPoint
-            )
-        )
+                out worldPosition
+            ))
         {
             return false;
         }
 
-        position = overlayLocalPoint;
+        // =====================================
+        // 第三层：
+        //
+        // World
+        // →
+        // Overlay Local
+        // =====================================
+
+        Vector3 localPosition = overlayRect.InverseTransformPoint(worldPosition);
+
+        overlayLocalPosition = new Vector2(
+            localPosition.x,
+            localPosition.y
+        );
+
+        Debug.Log(
+            $"<color=#00FFAA>" +
+            $"[SecondAim] CLICK VALID | " +
+            $"Screen={Input.mousePosition} | " +
+            $"World={worldPosition} | " +
+            $"OverlayLocal={overlayLocalPosition}" +
+            $"</color>"
+        );
 
         return true;
     }
 
-    private Sprite GetWhiteSprite()
+    // =========================================
+    // 配置 Point
+    //
+    // StartPoint / EndPoint
+    // 本来是空物体。
+    //
+    // 这里给它们增加真正的 UI Graphic。
+    // =========================================
+
+    private void PreparePointVisual(RectTransform point)
     {
-        if (whiteSprite != null)
-            return whiteSprite;
+        if (point == null)
+            return;
 
+        // =====================================
+        // Pivot
+        //
+        // position 指向点中心
+        // =====================================
 
-        whiteSprite =
-            Sprite.Create(
-                Texture2D.whiteTexture,
-                new Rect(
-                    0f,
-                    0f,
-                    1f,
-                    1f
-                ),
-                new Vector2(
-                    0.5f,
-                    0.5f
-                ),
-                1f
-            );
+        point.pivot = new Vector2(0.5f, 0.5f);
+        point.localScale = Vector3.one;
+        point.localRotation = Quaternion.identity;
+        point.sizeDelta = new Vector2(PointSize, PointSize);
 
+        // =====================================
+        // Image
+        // =====================================
 
-        whiteSprite.name =
-            "SecondAimPointSprite";
+        Image image = point.GetComponent<Image>();
 
+        if (image == null)
+        {
+            image = point.gameObject.AddComponent<Image>();
+        }
 
-        return whiteSprite;
+        image.sprite = GetPointSprite();
+        image.color = Color.black;
+        image.enabled = true;
+        image.raycastTarget = false;
+        image.maskable = false;
+        image.material = null;
+
+        // =====================================
+        // CanvasRenderer
+        // =====================================
+
+        CanvasRenderer renderer = point.GetComponent<CanvasRenderer>();
+
+        if (renderer != null)
+        {
+            renderer.cull = false;
+        }
+
+        // =====================================
+        // CanvasGroup
+        // =====================================
+
+        CanvasGroup group = point.GetComponent<CanvasGroup>();
+
+        if (group != null)
+        {
+            group.alpha = 1f;
+        }
     }
 
     // =========================================
-    // 修订 4：替换为重构后的 CreateStraightLine
-    // 包含 Sprite 生成与正确的渲染层级控制
+    // 获取黑色圆点 Sprite
     // =========================================
+
+    private Sprite GetPointSprite()
+    {
+        if (pointSprite != null)
+            return pointSprite;
+
+        const int textureSize = 32;
+
+        Texture2D texture = new Texture2D(
+            textureSize,
+            textureSize,
+            TextureFormat.RGBA32,
+            false
+        );
+
+        Vector2 center = new Vector2(textureSize * 0.5f, textureSize * 0.5f);
+        float radius = textureSize * 0.45f;
+
+        for (int y = 0; y < textureSize; y++)
+        {
+            for (int x = 0; x < textureSize; x++)
+            {
+                float distance = Vector2.Distance(
+                    new Vector2(x + 0.5f, y + 0.5f),
+                    center
+                );
+
+                texture.SetPixel(
+                    x,
+                    y,
+                    distance <= radius ? Color.white : Color.clear
+                );
+            }
+        }
+
+        texture.Apply();
+
+        pointSprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, textureSize, textureSize),
+            new Vector2(0.5f, 0.5f),
+            100f
+        );
+
+        pointSprite.name = "SecondAimPointSprite";
+
+        return pointSprite;
+    }
+
+    // =========================================
+    // 创建直线
+    // =========================================
+
     private void CreateStraightLine()
     {
+        // =====================================
+        // 删除上一条
+        // =====================================
+
         if (straightLine != null)
         {
             Object.Destroy(straightLine.gameObject);
             straightLine = null;
         }
+
+        // =====================================
+        // 创建 UI GameObject
+        // =====================================
 
         GameObject lineObject = new GameObject(
             "SecondAimStraightLine",
@@ -487,49 +752,153 @@ public class SecondAimState : IPlayerState
             typeof(Image)
         );
 
+        // =====================================
+        // 直线属于 Overlay
+        // =====================================
+
         lineObject.transform.SetParent(overlay.transform, false);
+        lineObject.transform.localScale = Vector3.one;
+
+        // =====================================
+        // Image
+        // =====================================
 
         straightLine = lineObject.GetComponent<Image>();
-        straightLine.raycastTarget = false;
-
-        // 使用 Unity 默认纯白纹理动态构建 1x1 Sprite
-        Sprite lineSprite = Sprite.Create(
-            Texture2D.whiteTexture,
-            new Rect(0f, 0f, 1f, 1f),
-            new Vector2(0.5f, 0.5f),
-            1f
-        );
-
-        straightLine.sprite = lineSprite;
+        straightLine.sprite = GetLineSprite();
         straightLine.type = Image.Type.Simple;
+        straightLine.color = Color.black;
+        straightLine.enabled = false;
+        straightLine.raycastTarget = false;
+        straightLine.maskable = false;
+        straightLine.material = null;
+
+        // =====================================
+        // RectTransform
+        // =====================================
 
         RectTransform lineRect = straightLine.rectTransform;
 
         lineRect.anchorMin = new Vector2(0.5f, 0.5f);
         lineRect.anchorMax = new Vector2(0.5f, 0.5f);
-        lineRect.pivot = new Vector2(0f, 0.5f);
-
-        lineRect.anchoredPosition = Vector2.zero;
+        lineRect.pivot = new Vector2(0.5f, 0.5f);
+        lineRect.localPosition = Vector3.zero;
         lineRect.localRotation = Quaternion.identity;
-        lineRect.sizeDelta = new Vector2(0f, 4f);
+        lineRect.localScale = Vector3.one;
+        lineRect.sizeDelta = new Vector2(0f, LineWidth);
 
-        straightLine.enabled = false;
+        // =====================================
+        // ★ 线放在 SquareImage 上面
+        // ★ 又放在两个点下面
+        // =====================================
 
-        // 显示在 SquareImage 上层
-        lineObject.transform.SetAsLastSibling();
+        if (startPointObject != null)
+        {
+            lineObject.transform.SetSiblingIndex(
+                startPointObject.GetSiblingIndex()
+            );
+        }
+        else
+        {
+            lineObject.transform.SetAsLastSibling();
+        }
     }
 
     // =========================================
-    // 修订 5：更新直线，增加微小长度的防护拦截
+    // 获取直线 Sprite
     // =========================================
+
+    private Sprite GetLineSprite()
+    {
+        if (lineSprite != null)
+            return lineSprite;
+
+        Texture2D texture = new Texture2D(
+            1,
+            1,
+            TextureFormat.RGBA32,
+            false
+        );
+
+        texture.SetPixel(0, 0, Color.white);
+        texture.Apply();
+
+        lineSprite = Sprite.Create(
+            texture,
+            new Rect(0f, 0f, 1f, 1f),
+            new Vector2(0.5f, 0.5f),
+            1f
+        );
+
+        lineSprite.name = "SecondAimLineSprite";
+
+        return lineSprite;
+    }
+
+    // =========================================
+    // 根据两个真实显示点画线
+    // =========================================
+
     private void UpdateStraightLine()
     {
         if (straightLine == null)
             return;
 
-        RectTransform lineRect = straightLine.rectTransform;
+        if (overlay == null)
+            return;
 
-        Vector2 direction = endPoint - startPoint;
+        if (startPointObject == null)
+            return;
+
+        if (endPointObject == null)
+            return;
+
+        // =====================================
+        // 两个点都必须已经显示
+        // =====================================
+
+        if (!startPointObject.gameObject.activeInHierarchy ||
+            !endPointObject.gameObject.activeInHierarchy)
+        {
+            straightLine.enabled = false;
+            return;
+        }
+
+        // =====================================
+        // Overlay
+        // =====================================
+
+        RectTransform overlayRect = overlay.GetComponent<RectTransform>();
+
+        if (overlayRect == null)
+        {
+            straightLine.enabled = false;
+            return;
+        }
+
+        // =====================================
+        // ★ 直接读取两个点真实 World Position
+        // =====================================
+
+        Vector3 startWorld = startPointObject.position;
+        Vector3 endWorld = endPointObject.position;
+
+        // =====================================
+        // World
+        // →
+        // Overlay Local
+        // =====================================
+
+        Vector3 startLocal3 = overlayRect.InverseTransformPoint(startWorld);
+        Vector3 endLocal3 = overlayRect.InverseTransformPoint(endWorld);
+
+        Vector2 startLocal = new Vector2(startLocal3.x, startLocal3.y);
+        Vector2 endLocal = new Vector2(endLocal3.x, endLocal3.y);
+
+        // =====================================
+        // 两点差
+        // =====================================
+
+        Vector2 direction = endLocal - startLocal;
         float length = direction.magnitude;
 
         if (length <= 0.001f)
@@ -538,79 +907,119 @@ public class SecondAimState : IPlayerState
             return;
         }
 
+        // =====================================
+        // 中点
+        // =====================================
+
+        Vector2 midpoint = (startLocal + endLocal) * 0.5f;
+
+        // =====================================
+        // 角度
+        // =====================================
+
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
-        lineRect.anchoredPosition = startPoint;
-        lineRect.sizeDelta = new Vector2(length, 4f);
+        // =====================================
+        // 设置线
+        // =====================================
+
+        RectTransform lineRect = straightLine.rectTransform;
+
+        lineRect.localPosition = new Vector3(midpoint.x, midpoint.y, 0f);
         lineRect.localRotation = Quaternion.Euler(0f, 0f, angle);
+        lineRect.localScale = Vector3.one;
+        lineRect.sizeDelta = new Vector2(length, LineWidth);
 
         straightLine.enabled = true;
-
-        Debug.Log(
-            "<color=#00FFFF>" +
-            "[SecondAim] 直线已显示" +
-            $" Length = {length}" +
-            $" Angle = {angle}" +
-            "</color>"
-        );
     }
 
     // =========================================
-    // 修订 6：用于统一重置 Point 的锚点坐标系
+    // 最终确认
+    //
+    // 第二次点击不会自动调用
     // =========================================
-    private void ConfigurePoint(RectTransform point)
-    {
-        point.anchorMin = new Vector2(0.5f, 0.5f);
-        point.anchorMax = new Vector2(0.5f, 0.5f);
-        point.pivot = new Vector2(0.5f, 0.5f);
-    }
 
-    private void FinishAim()
+    public void ConfirmAim()
     {
+        if (!initialized)
+        {
+            Debug.LogWarning(
+                "[SecondAim] " +
+                "当前没有处于可确认状态"
+            );
+            return;
+        }
+
+        if (!hasStartPoint)
+        {
+            Debug.LogWarning(
+                "[SecondAim] " +
+                "还没有 StartPoint"
+            );
+            return;
+        }
+
+        if (!hasEndPoint)
+        {
+            Debug.LogWarning(
+                "[SecondAim] " +
+                "还没有 EndPoint"
+            );
+            return;
+        }
+
+        if (!startPointObject.gameObject.activeInHierarchy ||
+            !endPointObject.gameObject.activeInHierarchy)
+        {
+            Debug.LogWarning(
+                "[SecondAim] " +
+                "两个点没有全部显示"
+            );
+            return;
+        }
+
         Vector2 direction = endPoint - startPoint;
 
         if (direction.sqrMagnitude <= 0.0001f)
         {
             Debug.LogWarning(
                 "[SecondAim] " +
-                "StartPoint 与 EndPoint 重合，" +
-                "无法确定方向"
+                "两个点重合，无法确定方向"
             );
-
-            hasEndPoint = false;
-
-            endPointObject.gameObject.SetActive(false);
-
-            if (straightLine != null)
-            {
-                straightLine.enabled = false;
-            }
-
             return;
         }
 
         direction = direction.normalized;
 
         Debug.Log(
-            $"<color=#00FFFF>" +
-            $"[SecondAim] FINAL DIRECTION = " +
-            $"{direction}" +
-            $"</color>"
+            "<color=#00FFFF>" +
+            "[SecondAim] FINAL AIM CONFIRMED | " +
+            $"Start={startPoint} | " +
+            $"End={endPoint} | " +
+            $"Direction={direction}" +
+            "</color>"
         );
 
+        // =====================================
+        // 停止当前输入
+        // =====================================
+
         initialized = false;
+        overlayReady = false;
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+
+        // =====================================
+        // 返回 Overlay
+        // =====================================
 
         if (overlay == null)
         {
             Debug.LogError(
                 "[SecondAim] " +
-                "overlay == NULL，" +
-                "无法返回瞄准结果"
+                "overlay == NULL，无法返回结果"
             );
-
             return;
         }
 
@@ -621,19 +1030,35 @@ public class SecondAimState : IPlayerState
         );
     }
 
+    // =========================================
+    // Exit
+    // =========================================
+
     public void Exit()
     {
         initialized = false;
+
+        // =====================================
+        // 隐藏 StartPoint
+        // =====================================
 
         if (startPointObject != null)
         {
             startPointObject.gameObject.SetActive(false);
         }
 
+        // =====================================
+        // 隐藏 EndPoint
+        // =====================================
+
         if (endPointObject != null)
         {
             endPointObject.gameObject.SetActive(false);
         }
+
+        // =====================================
+        // 删除直线
+        // =====================================
 
         if (straightLine != null)
         {
@@ -641,13 +1066,22 @@ public class SecondAimState : IPlayerState
             straightLine = null;
         }
 
+        // =====================================
+        // 鼠标恢复
+        // =====================================
+
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        overlayReady = false;
+        // =====================================
+        // 下一轮必须重新收到 true
+        // =====================================
 
+        overlayReady = false;
         overlay = null;
         startPointObject = null;
         endPointObject = null;
+        hasStartPoint = false;
+        hasEndPoint = false;
     }
 }

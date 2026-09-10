@@ -1,101 +1,109 @@
 using UnityEngine;
-using UnityEngine.UI;
-// 幕布
+
+// =========================================
+// SecondBurstSquare
+//
+// 只负责：
+// 把中心数据源给出的 Square 尺寸
+// 应用到自己的 RectTransform。
+//
+// 不负责：
+// 1. Screen 尺寸
+// 2. Overlay 尺寸
+// 3. Material
+// 4. Shader Property
+// 5. SquareSize 计算
+// =========================================
+
 public class SecondBurstSquare : MonoBehaviour
 {
-    [Header("Overlay")]
-    public RectTransform overlay;
+    [Header("统一尺寸数据源")]
+    [SerializeField]
+    private SecondBurstViewport viewport;
 
-    [Header("Material")]
-    public Material overlayMaterial;
-
-    [Header("Shader Property")]
-    public string squareSizeProperty = "_SquareSize";
 
     private RectTransform squareRect;
 
+
     public RectTransform SquareRect =>
-    squareRect;
+        squareRect;
+
 
     private void Awake()
     {
-        squareRect = GetComponent<RectTransform>();
+        squareRect =
+            GetComponent<RectTransform>();
 
-        if(overlay == null)
+
+        if (viewport == null)
         {
-            Transform parent = transform.parent;
+            viewport =
+                FindFirstObjectByType<
+                    SecondBurstViewport
+                >();
+        }
 
-            if(parent != null)
-            {
-                overlay =
-                    parent.GetComponent<RectTransform>();
-            }
+
+        if (squareRect == null)
+        {
+            Debug.LogError(
+                "[SecondBurstSquare] " +
+                "RectTransform = NULL"
+            );
+        }
+
+
+        if (viewport == null)
+        {
+            Debug.LogError(
+                "[SecondBurstSquare] " +
+                "SecondBurstViewport = NULL"
+            );
         }
     }
 
-    private void Start()
+
+    private void LateUpdate()
     {
         UpdateSquare();
     }
 
-    private void Update()
-    {
-        UpdateSquare();
-    }
 
     private void UpdateSquare()
     {
-        if(squareRect == null)
+        if (squareRect == null)
             return;
 
-        if(overlay == null)
+        if (viewport == null)
             return;
 
-        if(overlayMaterial == null)
-            return;
-
-        if(!overlayMaterial.HasProperty(squareSizeProperty))
-            return;
-
-        float squareSize =
-            overlayMaterial.GetFloat(
-                squareSizeProperty
-            );
-
-        float overlayWidth =
-            overlay.rect.width;
-
-        float overlayHeight =
-            overlay.rect.height;
-
-        /*
-         * Shader 中：
-         *
-         * centered.x *= aspect
-         *
-         * 所以 Shader 的正方形
-         * 实际是按照屏幕高度作为基准。
-         */
-
-        float squarePixelSize =
-            overlayHeight * squareSize;
 
         squareRect.anchorMin =
-            new Vector2(0.5f, 0.5f);
+            new Vector2(
+                0.5f,
+                0.5f
+            );
+
 
         squareRect.anchorMax =
-            new Vector2(0.5f, 0.5f);
+            new Vector2(
+                0.5f,
+                0.5f
+            );
+
 
         squareRect.pivot =
-            new Vector2(0.5f, 0.5f);
+            new Vector2(
+                0.5f,
+                0.5f
+            );
+
 
         squareRect.anchoredPosition =
             Vector2.zero;
 
+
         squareRect.sizeDelta =
-            new Vector2(
-                squarePixelSize,
-                squarePixelSize
-            );
+            viewport.SquareSize;
     }
 }

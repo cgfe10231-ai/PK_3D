@@ -1168,7 +1168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 2100000, guid: 353331ea9a5c8254da5eec7a662bf629, type: 2}
-  m_Color: {r: 0.6415094, g: 0.6415094, b: 0.6415094, a: 0.8392157}
+  m_Color: {r: 0.9748427, g: 0, b: 0, a: 0.8392157}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1846,9 +1846,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34fce48f8db369a419b797c61fa31d06, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  overlay: {fileID: 637190160}
-  overlayMaterial: {fileID: 2100000, guid: 353331ea9a5c8254da5eec7a662bf629, type: 2}
-  squareSizeProperty: _SquareSize
+  viewport: {fileID: 1844274007}
 --- !u!1 &806936244
 GameObject:
   m_ObjectHideFlags: 0
@@ -11222,6 +11220,7 @@ GameObject:
   - component: {fileID: 1844274005}
   - component: {fileID: 1844274004}
   - component: {fileID: 1844274003}
+  - component: {fileID: 1844274007}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -11313,6 +11312,23 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1844274007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1844274002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df143332986b00f409a7ce6703931b30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  overlayRect: {fileID: 637190160}
+  maskImage: {fileID: 637190161}
+  overlayMaterial: {fileID: 2100000, guid: 353331ea9a5c8254da5eec7a662bf629, type: 2}
+  aspectProperty: _Aspect
+  squareSizeProperty: _SquareSize
 --- !u!1 &1887438718
 GameObject:
   m_ObjectHideFlags: 0
