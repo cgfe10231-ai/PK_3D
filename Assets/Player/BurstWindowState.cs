@@ -32,25 +32,11 @@ public class BurstWindowState : IPlayerState
     public void Enter()
     {
         timer = 0f;
-
-        Debug.Log(
-            "<color=#00FFFF>[BURST WINDOW ENTER]</color>"
-        );
     }
 
 
     public void Update()
     {
-
-Debug.Log(
-    $"[BURST WINDOW INPUT] " +
-    $"pressed={player.inputData.momentumPressed} | " +
-    $"held={player.inputData.momentumHeld} | " +
-    $"released={player.inputData.momentumReleased} | " +
-    $"timer={timer:F3}"
-);
-
-
 
         if (player == null)
             return;
@@ -98,13 +84,7 @@ Debug.Log(
 
         if (player.inputData.momentumPressed)
         {
-            Debug.Log(
-                "<color=#00FF00>" +
-                "[BURST WINDOW] SECOND RIGHT CLICK" +
-                "</color>"
-            );
-
-
+           
             if (player.secondBurstOverlay == null)
             {
                 Debug.LogError(

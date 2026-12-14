@@ -1,168 +1,356 @@
 using UnityEngine;
 
+// =========================================
 // 第二段弧线爆发
-public class SecondBurstState : IPlayerState
-{
+//
+// 职责：
+// 1. 读取 SecondBezierAim 的曲线方向
+// 2. 使用第一段遗留的 MomentumVelocity 速度
+// 3. 将“当前弧线切线 × 继承速度”写入
+//    PlayerMotionData.momentumVelocity
+//
+// 不负责：
+// 1. CharacterController.Move()
+// 2. 玩家位置
+// 3. 坐标转换
+// 4. Overlay
+// 5. A / B
+// 6. 创建贝塞尔曲线
+//
+// PlayerMotor 才负责最终移动。
+// =========================================
 
-    private PlayerController player;
+public class SecondBurstState : IPlayerState ,IGravityProvider
+{
+    // =========================================
+    // 玩家
+    // =========================================
+
+    private readonly PlayerController player;
+
+    // =========================================
+    // 贝塞尔曲线
+    // =========================================
+
     private SecondBezierAim bezierAim;
 
-
-    private Vector3 startPos;
-
-    private Vector3 endPos;
-    private Vector3 burstDirection;
+    // =========================================
+    // 爆发计时
+    // =========================================
 
     private float timer;
 
+    // =========================================
+    // 从第一段继承的爆发速度
+    // =========================================
 
+    private float inheritedSpeed;
+
+    // =========================================
+    // 是否正在第二段爆发
+    // =========================================
+
+    private bool bursting;
+
+    // =========================================
+    // 第二段持续时间
+    // =========================================
 
     [Header("Second Burst")]
-    public float distance = 8f;
-
     public float duration = 0.25f;
 
-    public float arcHeight = 2.5f;
 
-
+    // =========================================
+    // 构造
+    // =========================================
 
     public SecondBurstState(PlayerController player)
     {
         this.player = player;
-        bezierAim =
-            player.GetComponent<SecondBezierAim>();
     }
 
-    public void SetDirection(Vector3 dir)
+    public GravityProfile GetGravityProfile()
     {
-        burstDirection = dir.normalized;
+        return GravityProfile.Zero;
     }
 
+
+    // =========================================
+    // Enter
+    //
+    // SecondAimState
+    //      ↓
+    // StateMachine
+    //      ↓
+    // SecondBurstState.Enter()
+    // =========================================
 
     public void Enter()
     {
-
         timer = 0f;
+        bursting = false;
 
-        if(bezierAim == null)
-        {
-            bezierAim =
-                player.GetComponent<SecondBezierAim>();
-        }
-
-
-        startPos = player.transform.position;
+        Debug.Log(
+            "<color=#FF00FF>" +
+            "[SecondBurst] ENTER" +
+            "</color>"
+        );
 
 
-        endPos =
-            startPos +
-            burstDirection * distance;
+        // =====================================
+        // Player
+        // =====================================
 
-        if(bezierAim == null)
+        if (player == null)
         {
             Debug.LogError(
-                "<color=#FF3333><b>[SecondBurst]</b></color> Missing SecondBezierAim on Player."
+                "[SecondBurst] " +
+                "PlayerController = NULL"
             );
-        }
-        else if(!bezierAim.IsComplete)
-        {
-            Debug.LogWarning(
-                "<color=#FFAA00><b>[SecondBurst]</b></color> SecondBezierAim is not complete."
-            );
+
+            return;
         }
 
+
+        // =====================================
+        // SecondBezierAim
+        //
+        // 这里只读取已经准备好的结果
+        // =====================================
+
+        bezierAim =
+            player.secondBezierAim;
+
+        if (bezierAim == null)
+        {
+            Debug.LogError(
+                "[SecondBurst] " +
+                "SecondBezierAim = NULL"
+            );
+
+            return;
+        }
+
+
+        // =====================================
+        // 贝塞尔必须已经准备完成
+        // =====================================
+
+        if (!bezierAim.IsComplete)
+        {
+            Debug.LogError(
+                "[SecondBurst] " +
+                "SecondBezierAim 尚未完成"
+            );
+
+            return;
+        }
+
+
+        // =====================================
+        // 继承第一段 MomentumVelocity
+        //
+        // 注意：
+        // 这里只读取速度。
+        // 不自己制造一个新速度。
+        // =====================================
+
+        inheritedSpeed =
+            player.motionData.momentumVelocity.magnitude;
+
+
+        Debug.Log(
+            $"[SecondBurst] " +
+            $"Inherited Speed = {inheritedSpeed:F3}"
+        );
+
+
+        if (inheritedSpeed <= 0.001f)
+        {
+            Debug.LogWarning(
+                "[SecondBurst] " +
+                "Inherited Momentum Speed = 0"
+            );
+
+            player.motionData.momentumVelocity =
+                Vector3.zero;
+
+            return;
+        }
+
+
+        // =====================================
+        // 开始第二段
+        // =====================================
+
+        bursting = true;
+
+
+        Debug.Log(
+            "<color=#00FF88>" +
+            "[SecondBurst] " +
+            "BEZIER RESULT ACCEPTED" +
+            "</color>"
+        );
+
+        Debug.Log(
+            $"[SecondBurst] " +
+            $"Bezier Start = " +
+            $"{bezierAim.GetStartPoint()}"
+        );
+
+        Debug.Log(
+            $"[SecondBurst] " +
+            $"Bezier Control = " +
+            $"{bezierAim.GetControlPoint()}"
+        );
+
+        Debug.Log(
+            $"[SecondBurst] " +
+            $"Bezier End = " +
+            $"{bezierAim.GetEndPoint()}"
+        );
     }
 
 
+    // =========================================
+    // Update
+    //
+    // 这里只计算：
+    //
+    // t
+    // ↓
+    // Bezier Direction
+    // ↓
+    // MomentumVelocity
+    //
+    // 不执行 CharacterController.Move()
+    // =========================================
 
     public void Update()
     {
+        if (!bursting)
+            return;
+
+        if (bezierAim == null)
+        {
+            Debug.LogError(
+                "[SecondBurst] " +
+                "SecondBezierAim = NULL"
+            );
+
+            player.motionData.momentumVelocity =
+                Vector3.zero;
+
+            bursting = false;
+
+            return;
+        }
+
+
+        // =====================================
+        // 推进时间
+        // =====================================
 
         timer += Time.deltaTime;
 
 
-        float t = timer / duration;
+        float t;
 
-        t = Mathf.Clamp01(t);
-
-
-        // 水平移动
-        // Original Lerp + Sin arc logic, kept while testing:
-        // Vector3 flatPos =
-        //     Vector3.Lerp(startPos, endPos, t);
-
-
-        // 弧线高度
-        // float y =
-        //     Mathf.Sin(t * Mathf.PI) * arcHeight;
-
-
-        // Vector3 targetPos =
-        //     flatPos + Vector3.up * y;
-
-        if(bezierAim == null)
+        if (duration <= 0.0001f)
         {
-            return;
+            t = 1f;
+        }
+        else
+        {
+            t =
+                timer /
+                duration;
+
+            t =
+                Mathf.Clamp01(t);
         }
 
-        Vector3 targetPos =
-            bezierAim.Evaluate(t);
+
+        // =====================================
+        // 直接读取贝塞尔曲线当前切线
+        //
+        // 这是第二段的运动方向
+        // =====================================
 
         Vector3 direction =
             bezierAim.GetDirection(t);
 
-        if(direction.sqrMagnitude > 0.0001f)
+
+        // =====================================
+        // 切线方向有效
+        // =====================================
+
+        if (direction.sqrMagnitude >
+            0.0001f)
         {
-            // Original full 3D rotation:
-            // player.transform.rotation =
-            //     Quaternion.LookRotation(
-            //         direction,
-            //         Vector3.up
-            //     );
+            direction.Normalize();
 
-            Vector3 flatDirection =
-                Vector3.ProjectOnPlane(
-                    direction,
-                    Vector3.up
-                );
 
-            if(flatDirection.sqrMagnitude <= 0.0001f)
-            {
-                flatDirection =
-                    player.transform.forward;
-            }
+            // =================================
+            // 继承速度
+            //
+            // Direction × Speed
+            // =================================
 
-            player.transform.rotation =
-                Quaternion.LookRotation(
-                    flatDirection.normalized,
-                    Vector3.up
-                );
+            player.motionData.momentumVelocity =
+                direction *
+                inheritedSpeed;
+
+
+            Debug.DrawRay(
+                player.transform.position,
+                direction * 3f,
+                Color.yellow
+            );
         }
 
 
-        // CharacterController 需要 Move
-        Vector3 delta =
-            targetPos - player.transform.position;
+        // =====================================
+        // 第二段结束
+        // =====================================
 
-
-        player.controller.Move(delta);
-
-
-        // 结束
-        if(t >= 1f)
+        if (t >= 1f)
         {
+            bursting = false;
+
+
+            player.motionData.momentumVelocity =
+                Vector3.zero;
+
+
+            Debug.Log(
+                "<color=#FFD700>" +
+                "[SecondBurst] " +
+                "BEZIER BURST COMPLETE" +
+                "</color>"
+            );
+
+
             player.StateMachine.SwitchState(
                 player.runState
             );
         }
-
     }
 
 
+    // =========================================
+    // Exit
+    // =========================================
 
     public void Exit()
     {
+        bursting = false;
+        timer = 0f;
 
+
+        Debug.Log(
+            "[SecondBurst] EXIT"
+        );
     }
-
 }

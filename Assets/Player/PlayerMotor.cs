@@ -52,13 +52,9 @@ public class PlayerMotor : MonoBehaviour
     void Update()
     {
 
-Debug.Log(
-        $"<color=yellow>[PlayerMotor]</color> " +
-        $"momentumVelocity={motionData.momentumVelocity}"
-    );
+        GravityProfile gravityProfile = GetGravityProfile();
 
-
-        HandleGravity();
+        HandleGravity(gravityProfile);
 
         HandleMomentum();
 
@@ -78,49 +74,60 @@ Debug.Log(
             Vector3 after = transform.position;
 
 
-if(Mathf.Abs(after.y - before.y) > 0.01f)
-{
-    string moveColor = after.y > before.y ? "#FFAA00" : "#FF3333";
+        motionData.currentVelocity =
+            (transform.position - lastPosition) /
+            Time.deltaTime;
 
-   
-}
-
-
-motionData.currentVelocity =
-    (transform.position - lastPosition) /
-    Time.deltaTime;
-
-// ===== 原来的速度计算 =====
+        // ===== 原来的速度计算 =====
 
 
 
-        motionData.currentSpeed =
-            motionData.currentVelocity.magnitude;
+                motionData.currentSpeed =
+                    motionData.currentVelocity.magnitude;
 
-        lastPosition = transform.position;
+                lastPosition = transform.position;
+            }
+
+
+    private GravityProfile GetGravityProfile()
+    {
+        if (player.GetCurrentState() is IGravityProvider provider)
+        {
+            return provider.GetGravityProfile();
+        }
+
+        return GravityProfile.Default;
     }
 
 
-    void HandleGravity()
+    void HandleGravity(GravityProfile profile)
     {
-
         if (!motionData.useGravity)
-        return;
+            return;
+
+        // Gravity 被当前状态完全覆盖
+        if (profile.accelerationScale == 0f &&
+            profile.velocityScale == 0f)
+        {
+            motionData.gravityVelocity = Vector3.zero;
+            return;
+        }
 
         if (player.sensor.isGrounded)
         {
-            if (motionData.gravityVelocity.y < 0)
+            if (motionData.gravityVelocity.y < 0f)
             {
                 motionData.gravityVelocity.y = -2f;
             }
-        }
-        else
-        {
-            motionData.gravityVelocity.y += player.moveConfig.gravity * Time.deltaTime;
+
+            return;
         }
 
+        motionData.gravityVelocity.y +=
+            player.moveConfig.gravity *
+            profile.accelerationScale *
+            Time.deltaTime;
     }
-
     void HandleMomentum()
     {
 
@@ -131,6 +138,14 @@ motionData.currentVelocity =
 
     if (player.GetCurrentState() is MomentumBurstState)
         return;
+
+
+        // =====================================
+        // 第二段爆发自己维护 MomentumVelocity
+        // =====================================
+
+        if (player.GetCurrentState() is SecondBurstState)
+            return;
 
         motionData.momentumVelocity =
             Vector3.MoveTowards(

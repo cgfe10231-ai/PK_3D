@@ -143,6 +143,13 @@ public class SecondAimState : IPlayerState
     // 构造
     // =========================================
 
+    private bool waitingForVisualConfirm;
+    private float visualConfirmTimer;
+
+    private const float VisualConfirmDelay = 0.3f;
+
+    // ========================================
+
     public SecondAimState(PlayerController player)
     {
         this.player = player;
@@ -294,6 +301,9 @@ public class SecondAimState : IPlayerState
         startPoint = Vector2.zero;
         endPoint = Vector2.zero;
 
+        waitingForVisualConfirm = false;
+        visualConfirmTimer = 0f;
+
         // =====================================
         // 点默认隐藏
         // =====================================
@@ -344,6 +354,31 @@ public class SecondAimState : IPlayerState
 
         if (overlay == null)
             return;
+
+
+        // =====================================
+        // 视觉确认等待
+        //
+        // A/B 和直线已经显示出来
+        // 这里故意不立刻关闭幕布
+        // =====================================
+
+        if (waitingForVisualConfirm)
+        {
+            visualConfirmTimer += Time.unscaledDeltaTime;
+
+            if (visualConfirmTimer >= VisualConfirmDelay)
+            {
+                waitingForVisualConfirm = false;
+                visualConfirmTimer = 0f;
+
+                ConfirmAim();
+            }
+
+            return;
+        }
+
+
 
         // =====================================
         // 第一次点击
@@ -427,36 +462,57 @@ public class SecondAimState : IPlayerState
                 // 才开始画线
                 // =================================
 
+                // if (startPointObject.gameObject.activeInHierarchy &&
+                //     endPointObject.gameObject.activeInHierarchy)
+                // {
+                //     UpdateStraightLine();
+
+
+                // }
+
+                // endPointObject.SetAsLastSibling();
+
+                // Debug.Log(
+                //     "<color=#00FF88>" +
+                //     "[SecondAim] END POINT = " +
+                //     $"Local={endPoint} | " +
+                //     $"World={endWorldPosition}" +
+                //     "</color>"
+                // );
+
+                // Debug.Log(
+                //     "<color=#FFD700>" +
+                //     "[SecondAim] START ━━━━━━━━━ END" +
+                //     "</color>"
+                // );
+
+                // // =================================
+                // // 注意：
+                // //
+                // // 不调用 ConfirmAim()
+                // // 不关闭 Overlay
+                // // 不删除 Line
+                // // =================================
+
+                // return;
+
                 if (startPointObject.gameObject.activeInHierarchy &&
-                    endPointObject.gameObject.activeInHierarchy)
+                     endPointObject.gameObject.activeInHierarchy)
                 {
                     UpdateStraightLine();
+
+                    Debug.Log(
+                        "<color=#00FFFF>" +
+                        "[SecondAim] TWO POINTS CONNECTED → CONFIRM AIM" +
+                        "</color>"
+                    );
+
+                    // ConfirmAim();
+                    waitingForVisualConfirm = true;
+                    visualConfirmTimer = 0f;
                 }
 
                 endPointObject.SetAsLastSibling();
-
-                Debug.Log(
-                    "<color=#00FF88>" +
-                    "[SecondAim] END POINT = " +
-                    $"Local={endPoint} | " +
-                    $"World={endWorldPosition}" +
-                    "</color>"
-                );
-
-                Debug.Log(
-                    "<color=#FFD700>" +
-                    "[SecondAim] START ━━━━━━━━━ END" +
-                    "</color>"
-                );
-
-                // =================================
-                // 注意：
-                //
-                // 不调用 ConfirmAim()
-                // 不关闭 Overlay
-                // 不删除 Line
-                // =================================
-
                 return;
             }
         }
@@ -596,14 +652,14 @@ public class SecondAimState : IPlayerState
             localPosition.y
         );
 
-        Debug.Log(
-            $"<color=#00FFAA>" +
-            $"[SecondAim] CLICK VALID | " +
-            $"Screen={Input.mousePosition} | " +
-            $"World={worldPosition} | " +
-            $"OverlayLocal={overlayLocalPosition}" +
-            $"</color>"
-        );
+        // Debug.Log(
+        //     $"<color=#00FFAA>" +
+        //     $"[SecondAim] CLICK VALID | " +
+        //     $"Screen={Input.mousePosition} | " +
+        //     $"World={worldPosition} | " +
+        //     $"OverlayLocal={overlayLocalPosition}" +
+        //     $"</color>"
+        // );
 
         return true;
     }
@@ -941,6 +997,10 @@ public class SecondAimState : IPlayerState
 
     public void ConfirmAim()
     {
+        // =====================================
+        // 1. 当前状态必须真的处于瞄准中
+        // =====================================
+
         if (!initialized)
         {
             Debug.LogWarning(
@@ -949,6 +1009,10 @@ public class SecondAimState : IPlayerState
             );
             return;
         }
+
+        // =====================================
+        // 2. 必须有 StartPoint
+        // =====================================
 
         if (!hasStartPoint)
         {
@@ -959,6 +1023,10 @@ public class SecondAimState : IPlayerState
             return;
         }
 
+        // =====================================
+        // 3. 必须有 EndPoint
+        // =====================================
+
         if (!hasEndPoint)
         {
             Debug.LogWarning(
@@ -967,6 +1035,10 @@ public class SecondAimState : IPlayerState
             );
             return;
         }
+
+        // =====================================
+        // 4. 两个点必须真的显示出来
+        // =====================================
 
         if (!startPointObject.gameObject.activeInHierarchy ||
             !endPointObject.gameObject.activeInHierarchy)
@@ -977,6 +1049,10 @@ public class SecondAimState : IPlayerState
             );
             return;
         }
+
+        // =====================================
+        // 5. 计算 A → B 的幕布方向
+        // =====================================
 
         Vector2 direction = endPoint - startPoint;
 
@@ -989,7 +1065,7 @@ public class SecondAimState : IPlayerState
             return;
         }
 
-        direction = direction.normalized;
+        direction.Normalize();
 
         Debug.Log(
             "<color=#00FFFF>" +
@@ -1001,34 +1077,80 @@ public class SecondAimState : IPlayerState
         );
 
         // =====================================
-        // 停止当前输入
-        // =====================================
-
-        initialized = false;
-        overlayReady = false;
-
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
-        // =====================================
-        // 返回 Overlay
+        // 6. 把最终结果回传给幕布
+        //
+        // ReceiveAimResult()
+        //      ↓
+        // Hide()
+        //      ↓
+        // 幕布关闭
         // =====================================
 
         if (overlay == null)
         {
             Debug.LogError(
                 "[SecondAim] " +
-                "overlay == NULL，无法返回结果"
+                "overlay == NULL，无法回传最终结果"
             );
             return;
         }
+
+
+        // 测试性debug
+        Debug.Log(
+            "<color=#00FFFF>" +
+            "[FLOW-01] SecondAimState → ConfirmAim()" +
+            "</color>"
+        );
+
+        Debug.Log(
+            $"[FLOW-01] A={startPoint} | B={endPoint} | Direction={direction}"
+        );
+
 
         overlay.ReceiveAimResult(
             startPoint,
             endPoint,
             direction
         );
+
+
+
+        // 测试性debug
+        Debug.Log(
+           "<color=#00FFFF>" +
+           "[FLOW-03] SecondAimOverlay.ReceiveAimResult() 已返回" +
+           "</color>"
+        );
+
+        Debug.Log(
+            "<color=#FFFF00>" +
+            "[FLOW-04] 准备 SwitchState → SecondBurstState" +
+            "</color>"
+        );
+
+        // =====================================
+        // 7. 幕布已经关闭
+        //
+        // 现在才正式切换 State
+        // =====================================
+
+        player.StateMachine.SwitchState(
+            player.secondBurstState
+        );
+
+
+        // 测试性debug
+        Debug.Log(
+            "<color=#00FF88>" +
+            "[FLOW-05] SwitchState(SecondBurstState) 已调用" +
+            "</color>"
+        );
+
+
     }
+
+    
 
     // =========================================
     // Exit
@@ -1083,5 +1205,10 @@ public class SecondAimState : IPlayerState
         endPointObject = null;
         hasStartPoint = false;
         hasEndPoint = false;
+
+
+        Debug.Log(
+           "退出来了 1111"
+        );
     }
 }

@@ -72,6 +72,8 @@ public class PlayerController : MonoBehaviour
     public SecondBurstCamera secondBurstCamera;
     public BurstWindowState  burstWindowState;
     public SecondBurstOverlay secondBurstOverlay;
+    public SecondAimCoordinateMapper secondAimCoordinateMapper;
+    public SecondBezierAim secondBezierAim;
     public GameObject startPoint;
     public GameObject endPoint;
 
