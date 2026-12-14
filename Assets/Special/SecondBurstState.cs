@@ -201,7 +201,8 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
         bodyTurn = player.GetComponent<SecondBurstBodyTurn>();
         if (bodyTurn && bodyTurn.isActiveAndEnabled)
-            bodyTurn.BeginTurn();
+            // bodyTurn.BeginTurn();
+            bodyTurn.BeginTurn(bezierAim.GetDirection(0f));
 
 
         Debug.Log(
@@ -301,7 +302,8 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
             bezierAim.GetDirection(t);
 
         if (bodyTurn && bodyTurn.isActiveAndEnabled)
-            bodyTurn.FollowDirection(direction);
+            // bodyTurn.FollowDirection(direction);
+            bodyTurn.FollowDirection(direction, t);
 
 
         // =====================================
