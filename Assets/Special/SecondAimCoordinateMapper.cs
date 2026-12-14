@@ -27,6 +27,10 @@ public class SecondAimCoordinateMapper : MonoBehaviour
     [SerializeField]
     private float worldDistancePerFullSquare = 10f;
 
+    [Tooltip("从 A 到 B 的总抬升量（Unity 世界单位），与水平距离无关。")]
+    [SerializeField]
+    private float totalHeightRise = 0.3f;
+
 
     // =========================================
     // 转换后的世界坐标
@@ -305,6 +309,13 @@ public class SecondAimCoordinateMapper : MonoBehaviour
             curtainDelta.y /
             squareSize.y;
 
+        float proximityX = 1f - Mathf.Clamp01(Mathf.Abs(normalizedX));
+        float proximityY = 1f - Mathf.Clamp01(Mathf.Abs(normalizedY));
+        float bendFactor = proximityX * proximityY;
+
+        // 同号象限沿上轴叉乘水平弦的方向偏移，异号象限反向。
+        float bendSide = Mathf.Sign(normalizedX) * Mathf.Sign(normalizedY);
+
 
         Debug.Log(
             $"[MAPPER-05] " +
@@ -446,6 +457,8 @@ public class SecondAimCoordinateMapper : MonoBehaviour
             startWorld +
             worldOffset;
 
+        endWorld.y = startWorld.y + totalHeightRise;
+
 
         Debug.Log(
             $"[MAPPER-10] World A = " +
@@ -501,7 +514,8 @@ public class SecondAimCoordinateMapper : MonoBehaviour
 
         bezierAim.BeginCurve(
             convertedStartWorld,
-            convertedEndWorld
+            convertedEndWorld,
+            bendFactor * bendSide
         );
 
         Debug.Log(

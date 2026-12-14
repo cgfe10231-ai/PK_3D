@@ -25,9 +25,14 @@ public class SecondBezierAim : MonoBehaviour
     // 弧线高度
     // =========================================
 
-    [Header("Arc")]
-    [SerializeField]
-    private float arcHeight = 4f;
+    // [Header("Arc")]
+    // [SerializeField]
+    // private float arcHeight = 4f;
+
+    [Header("Horizontal Bend")]
+    [Tooltip("水平弯曲强度：0 为 AB 中点，1 为先沿玩家左右方向转弯的参考点。")]
+    [SerializeField, Range(0f, 1f)]
+    private float horizontalBendStrength = 0.8f;
 
 
     // =========================================
@@ -86,6 +91,15 @@ public class SecondBezierAim : MonoBehaviour
         Vector3 end
     )
     {
+        BeginCurve(start, end, null);
+    }
+
+    internal void BeginCurve(
+        Vector3 start,
+        Vector3 end,
+        float? signedBendFactor
+    )
+    {
         Debug.Log(
             "<color=#00FFFF>" +
             "[SecondBezier] CURVE CALCULATION START" +
@@ -105,7 +119,8 @@ public class SecondBezierAim : MonoBehaviour
         // 计算控制点
         // =====================================
 
-        CalculateControlPoint();
+        // CalculateControlPoint();
+        CalculateControlPoint(signedBendFactor);
 
 
         // =====================================
@@ -158,16 +173,52 @@ public class SecondBezierAim : MonoBehaviour
     // 计算控制点
     // =========================================
 
-    private void CalculateControlPoint()
+    // private void CalculateControlPoint()
+    private void CalculateControlPoint(float? signedBendFactor)
     {
         Vector3 middle =
             (startPoint + endPoint) * 0.5f;
 
 
-        controlPoint =
-            middle +
-            Vector3.up *
-            arcHeight;
+        // controlPoint =
+        //     middle +
+        //     Vector3.up *
+        //     arcHeight;
+
+        Vector3 horizontalDelta = endPoint - startPoint;
+        horizontalDelta.y = 0f;
+
+        if (signedBendFactor.HasValue)
+        {
+            float bendFactor = Mathf.Abs(signedBendFactor.Value);
+            float effectiveBendStrength = horizontalBendStrength * bendFactor;
+            float horizontalChordLength = horizontalDelta.magnitude;
+            float horizontalOffset = horizontalChordLength * 0.5f * effectiveBendStrength;
+
+            Vector3 lateralDirection =
+                Vector3.Cross(Vector3.up, horizontalDelta).normalized *
+                Mathf.Sign(signedBendFactor.Value);
+
+            controlPoint = middle + lateralDirection * horizontalOffset;
+        }
+        else
+        {
+            // 原双参数调用没有幕布间距，沿用 TASK-01 的控制点构造。
+            Vector3 right = transform.right;
+            right.y = 0f;
+            right.Normalize();
+
+            Vector3 turnReference =
+                startPoint + right * Vector3.Dot(horizontalDelta, right);
+
+            controlPoint = Vector3.Lerp(
+                middle,
+                turnReference,
+                horizontalBendStrength
+            );
+        }
+
+        controlPoint.y = (startPoint.y + endPoint.y) * 0.5f;
     }
 
 

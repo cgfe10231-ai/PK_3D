@@ -52,12 +52,23 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
     private bool bursting;
 
+    private SecondBurstBodyTurn bodyTurn;
+
+    private void ReleaseBodyTurn()
+    {
+        if (bodyTurn)
+            bodyTurn.EndTurn();
+
+        bodyTurn = null;
+    }
+
     // =========================================
     // 第二段持续时间
     // =========================================
 
-    [Header("Second Burst")]
-    public float duration = 0.25f;
+    // [Header("Second Burst")]
+    // public float duration = 0.25f;
+    public float duration;
 
 
     // =========================================
@@ -89,6 +100,7 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
     {
         timer = 0f;
         bursting = false;
+        ReleaseBodyTurn();
 
         Debug.Log(
             "<color=#FF00FF>" +
@@ -111,6 +123,8 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
             return;
         }
 
+
+        duration = player.moveConfig.secondBurstDuration;
 
         // =====================================
         // SecondBezierAim
@@ -185,6 +199,10 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
         bursting = true;
 
+        bodyTurn = player.GetComponent<SecondBurstBodyTurn>();
+        if (bodyTurn && bodyTurn.isActiveAndEnabled)
+            bodyTurn.BeginTurn();
+
 
         Debug.Log(
             "<color=#00FF88>" +
@@ -243,6 +261,7 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
                 Vector3.zero;
 
             bursting = false;
+            ReleaseBodyTurn();
 
             return;
         }
@@ -281,6 +300,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
         Vector3 direction =
             bezierAim.GetDirection(t);
 
+        if (bodyTurn && bodyTurn.isActiveAndEnabled)
+            bodyTurn.FollowDirection(direction);
+
 
         // =====================================
         // 切线方向有效
@@ -318,6 +340,7 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
         if (t >= 1f)
         {
             bursting = false;
+            ReleaseBodyTurn();
 
 
             player.motionData.momentumVelocity =
@@ -346,6 +369,7 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
     public void Exit()
     {
         bursting = false;
+        ReleaseBodyTurn();
         timer = 0f;
 
 

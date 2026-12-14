@@ -25,4 +25,9 @@ public class PlayerMoveConfig : MonoBehaviour
 
     [Header("Slide Curve")]
     public AnimationCurve slideSpeedCurve;
+
+    [Header("Second Burst")]
+    [Min(0.001f)]
+    [Tooltip("第二段爆发持续时间，单位为秒。")]
+    public float secondBurstDuration = 0.25f;
 }
