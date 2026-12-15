@@ -16,6 +16,10 @@ public class RopeController
     // ===== 输入信号 =====
     public bool swingRequest;
 
+    private float lastReleaseTime;
+    private RopePoint lastReleasedPoint;
+    private bool chainAvailable;
+
     public RopeController(PlayerController player)
     {
         this.player = player;
@@ -27,7 +31,36 @@ public class RopeController
 
     public void Update()
     {
+        ExpireChain();
         stateMachine.Update();
+    }
+
+    internal void RecordSwingRelease()
+    {
+        lastReleaseTime = Time.time;
+        lastReleasedPoint = currentPoint;
+        chainAvailable = true;
+        ExpireChain();
+    }
+
+    private void ExpireChain()
+    {
+        if (!chainAvailable)
+            return;
+
+        IPlayerState state = player.GetCurrentState();
+        if (!lastReleasedPoint || !currentRope || player.sensor.isGrounded ||
+            !(state is RunState || state is JumpState) ||
+            Time.time - lastReleaseTime > currentRope.chainReconnectWindow)
+            chainAvailable = false;
+    }
+
+    internal bool ConsumeChain()
+    {
+        ExpireChain();
+        bool connected = chainAvailable && currentPoint && currentPoint != lastReleasedPoint;
+        chainAvailable = false;
+        return connected;
     }
 
     public void RequestSwing()

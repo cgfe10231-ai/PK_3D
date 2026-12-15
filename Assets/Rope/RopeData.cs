@@ -28,6 +28,14 @@ public class RopeData : ScriptableObject
 
     public float minLengthPadding = 0.1f;
 
+    [Min(0f)]
+    [Tooltip("连续入绳时最低前向切向速度的倍率。1 表示沿用首次入绳目标。")]
+    public float chainEnterBoostMultiplier = 1.1f;
+
+    [Min(0f)]
+    [Tooltip("释放后在空中连接另一个锚点的有效时间，单位为秒。")]
+    public float chainReconnectWindow = 0.5f;
+
     [Header("Control")]
     public float swingControl = 2f;
 

@@ -45,12 +45,17 @@ public class RopeSwingState : IRopeState
             rope.player.transform.forward,
             ropeDir);
 
+        bool chained = rope.ConsumeChain();
+        float minimumForwardSpeed = GetMinimumForwardSpeed();
+        if (chained)
+            minimumForwardSpeed *= config.chainEnterBoostMultiplier;
+
         if (forwardTangent.sqrMagnitude > 0.0001f)
         {
             forwardTangent.Normalize();
 
             float forwardSpeed = Vector3.Dot(tangentVelocity, forwardTangent);
-            float minimumForwardSpeed = GetMinimumForwardSpeed();
+            // float minimumForwardSpeed = GetMinimumForwardSpeed();
             if (forwardSpeed < minimumForwardSpeed)
             {
                 tangentVelocity += forwardTangent * (minimumForwardSpeed - forwardSpeed);
@@ -61,7 +66,8 @@ public class RopeSwingState : IRopeState
         ClearMotorVelocities();
 
         Debug.Log(
-            $"<color=#55DDFF><b>[RopeSwing Enter]</b></color> length=<color=#FFFF00>{rope.ropeLength:F2}</color> inherited=<color=#FFFF00>{inheritedVelocity}</color> tangent=<color=#33FF77>{rope.swingVelocity}</color>"
+            $"<color=#55DDFF><b>[RopeSwing Enter]</b></color> length=<color=#FFFF00>{rope.ropeLength:F2}</color> inherited=<color=#FFFF00>{inheritedVelocity}</color> tangent=<color=#33FF77>{rope.swingVelocity}</color>" +
+            $" chain=<color=#55DDFF>{chained}</color> target=<color=#FFFF00>{minimumForwardSpeed:F3}</color> speedAfter=<color=#33FF77>{rope.swingVelocity.magnitude:F3}</color>"
         );
     }
 
@@ -204,6 +210,7 @@ public class RopeSwingState : IRopeState
     {
         rope.player.motionData.momentumVelocity = rope.swingVelocity;
         rope.isSwinging = false;
+        rope.RecordSwingRelease();
 
         Debug.Log(
             $"<color=#55DDFF><b>[RopeSwing Release]</b></color> inherited momentum=<color=#33FF77>{rope.swingVelocity}</color>"
