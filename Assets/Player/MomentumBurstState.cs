@@ -32,6 +32,14 @@ public class MomentumBurstState : IPlayerState
     // ==========================================
 
     private bool preserveVelocityForNextState;
+    private float pendingInheritedSpeed;
+
+    public float ConsumeInheritedSpeed()
+    {
+        float speed = pendingInheritedSpeed;
+        pendingInheritedSpeed = 0f;
+        return speed;
+    }
 
     // ==========================================
     // 构造
@@ -63,6 +71,7 @@ public class MomentumBurstState : IPlayerState
 
     public void Enter()
     {
+        pendingInheritedSpeed = 0f;
         traveledDistance = 0f;
 
         rotatingToReflectedDirection = false;
@@ -419,6 +428,11 @@ public class MomentumBurstState : IPlayerState
                 0f,
                 100f
             ) / 100f;
+
+        // 无有效方向时也会调用 EndBurst，只有正常完成距离才保存速度。
+        if (traveledDistance >= maxDistance && direction.sqrMagnitude > 0.001f)
+            pendingInheritedSpeed = player.motionData.momentumVelocity.magnitude;
+
         player.burstLandingMomentum.RecordVelocity();
 
         Debug.Log(

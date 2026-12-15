@@ -178,8 +178,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
         // 不自己制造一个新速度。
         // =====================================
 
-        inheritedSpeed =
-            player.motionData.momentumVelocity.magnitude;
+        // inheritedSpeed =
+        //     player.motionData.momentumVelocity.magnitude;
+        inheritedSpeed = player.momentumBurstState.ConsumeInheritedSpeed();
 
 
         Debug.Log(
@@ -198,6 +199,7 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
             player.motionData.momentumVelocity =
                 Vector3.zero;
 
+            player.StateMachine.SwitchState(player.runState);
             return;
         }
 
