@@ -30,7 +30,7 @@ public class RopeIdleState : IRopeState
 
         if (currentTarget != null)
         {
-            if (Input.GetMouseButtonDown(1))
+            if (Input.GetKeyDown(KeyCode.R))
             {
                 // ⭐ 只发信号
                 rope.swingRequest = true;

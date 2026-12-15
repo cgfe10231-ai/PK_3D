@@ -72,7 +72,7 @@ public class RopeSwingState : IRopeState
         Swing();
         ClearMotorVelocities();
 
-        if (swingTimer >= autoReleaseTime || Input.GetMouseButtonUp(1))
+        if (swingTimer >= autoReleaseTime || Input.GetKeyUp(KeyCode.R))
         {
             ExitSwing();
         }
