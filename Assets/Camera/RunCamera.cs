@@ -13,8 +13,26 @@ public class RunCamera : MonoBehaviour
     public float smoothSpeed = 10f;
     public float slideFov = 75f;
 
-    void Update()
+    private SlideCameraEffect slide;
+    private WallRunCamera wall;
+    private PlayerController player;
+
+    void Awake()
     {
+        currentTargetFov = normalFov;
+        player = GetComponentInParent<PlayerController>();
+        slide = GetComponent<SlideCameraEffect>();
+        wall = GetComponent<WallRunCamera>();
+    }
+
+    // void Update()
+    void LateUpdate()
+    {
+        SecondBurstCamera aim = player ? player.secondBurstCamera : null;
+        if ((slide && slide.OwnsFov) || (wall && wall.OwnsFov) ||
+            (aim && aim.OwnsFov))
+            return;
+
         cam.fieldOfView = Mathf.Lerp(
             cam.fieldOfView,
             currentTargetFov,

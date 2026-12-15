@@ -20,17 +20,56 @@ public class WallRunCamera : MonoBehaviour
     private bool isWallRunning;
     private Vector3 wallNormal;
 
+    private PlayerController player;
+    private float lookYaw;
+    private float lookPitch;
+
+    public bool OwnsRotation => isActiveAndEnabled && isWallRunning && cam && player &&
+        player.StateMachine?.currentState is WallRunState;
+    public bool OwnsFov => OwnsRotation;
+
+    void Awake()
+    {
+        player = GetComponentInParent<PlayerController>();
+    }
+
+    void OnDisable()
+    {
+        SetWallRun(false, Vector3.zero);
+    }
+
     // ===== 外部调用 =====
     public void SetWallRun(bool active, Vector3 normal)
     {
         // Debug.Log("Camera收到调用: " + active);
-        isWallRunning = active;
-        wallNormal = normal;
+        // isWallRunning = active;
+        // wallNormal = normal;
+        bool wasOwner = OwnsRotation;
+        isWallRunning = active && isActiveAndEnabled && cam && player &&
+            player.StateMachine?.currentState is WallRunState;
+        wallNormal = isWallRunning ? normal : Vector3.zero;
+        if (OwnsRotation && !wasOwner)
+        {
+            Vector3 angles = cam.transform.localEulerAngles;
+            lookPitch = Mathf.DeltaAngle(0f, angles.x);
+            lookYaw = angles.y;
+            currentTilt = Mathf.DeltaAngle(0f, angles.z);
+        }
     }
 
-    void Update()
+    // void Update()
+    void LateUpdate()
     {
-        UpdateFOV();
+        if (OwnsFov)
+            UpdateFOV();
+    }
+
+    public void ApplyLookPitch(float pitch)
+    {
+        if (!OwnsRotation)
+            return;
+
+        lookPitch = pitch;
         UpdateTilt();
     }
 
@@ -62,8 +101,10 @@ public class WallRunCamera : MonoBehaviour
         currentTilt = Mathf.Lerp(currentTilt, targetTilt, tiltSpeed * Time.deltaTime);
 
         cam.transform.localRotation = Quaternion.Euler(
-            cam.transform.localEulerAngles.x,
-            cam.transform.localEulerAngles.y,
+            // cam.transform.localEulerAngles.x,
+            // cam.transform.localEulerAngles.y,
+            lookPitch,
+            lookYaw,
             currentTilt
         );
     }

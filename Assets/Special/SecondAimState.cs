@@ -332,6 +332,8 @@ public class SecondAimState : IPlayerState
         // =====================================
 
         initialized = true;
+        if (player.secondBurstCamera)
+            player.secondBurstCamera.BeginSecondAim();
 
         Debug.Log(
             "<color=#00FFFF>" +
@@ -1173,6 +1175,8 @@ public class SecondAimState : IPlayerState
 #if UNITY_EDITOR // TASK08
         Task08Trace.Log(player, "SecondAimState.Exit");
 #endif // TASK08
+        if (player != null && player.secondBurstCamera)
+            player.secondBurstCamera.EndSecondAim();
         initialized = false;
 
         // =====================================

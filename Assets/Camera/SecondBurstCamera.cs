@@ -14,6 +14,11 @@ public class SecondBurstCamera : MonoBehaviour
     public SecondBurstOverlay overlay;
 
     private bool secondAimActive;
+    private PlayerController player;
+    private float? pendingFov;
+
+    public bool OwnsFov => isActiveAndEnabled && secondAimActive && cam && player &&
+        player.StateMachine?.currentState is SecondAimState;
 
 
     private void Awake()
@@ -36,37 +41,60 @@ public class SecondBurstCamera : MonoBehaviour
             overlay.Hide();
         }
 
-        if(cam != null)
-        {
-            cam.fieldOfView =
-                normalFOV;
-        }
+        // if(cam != null)
+        // {
+        //     cam.fieldOfView =
+        //         normalFOV;
+        // }
+        if (cam)
+            player = cam.GetComponentInParent<PlayerController>();
     }
 
 
     private void Update()
     {
-        if(cam == null)
+        // if(cam == null)
+        if (!OwnsFov)
             return;
 
+        pendingFov = CalculateAimFov();
+    }
 
+    private float CalculateAimFov()
+    {
         float targetFOV =
             secondAimActive
             ? secondAimFOV
             : normalFOV;
+
+        return Mathf.Lerp(
+            cam.fieldOfView,
+            targetFOV,
+            fovSpeed *
+            Time.unscaledDeltaTime
+        );
+    }
+
+    // 状态可能在本帧 Update 中切换，写入时再次确认权限。
+    private void LateUpdate()
+    {
+        if (!OwnsFov)
+            return;
 
 
         float before =
             cam.fieldOfView;
 
 
-        cam.fieldOfView =
-            Mathf.Lerp(
-                cam.fieldOfView,
-                targetFOV,
-                fovSpeed *
-                Time.unscaledDeltaTime
-            );
+        // cam.fieldOfView =
+        //     Mathf.Lerp(
+        //         cam.fieldOfView,
+        //         targetFOV,
+        //         fovSpeed *
+        //         Time.unscaledDeltaTime
+        //     );
+        cam.fieldOfView = pendingFov ?? CalculateAimFov();
+        pendingFov = null;
 
 
         float after =
@@ -89,13 +117,16 @@ public class SecondBurstCamera : MonoBehaviour
 
     public void BeginSecondAim()
     {
-        secondAimActive = true;
+        // secondAimActive = true;
+        secondAimActive = isActiveAndEnabled && cam && player &&
+            player.StateMachine?.currentState is SecondAimState;
+        pendingFov = null;
 
 
-        if(overlay != null)
-        {
-            overlay.Show();
-        }
+        // if(overlay != null)
+        // {
+        //     overlay.Show();
+        // }
 
 
         Debug.Log(
@@ -109,12 +140,13 @@ public class SecondBurstCamera : MonoBehaviour
     public void EndSecondAim()
     {
         secondAimActive = false;
+        pendingFov = null;
 
 
-        if(overlay != null)
-        {
-            overlay.Hide();
-        }
+        // if(overlay != null)
+        // {
+        //     overlay.Hide();
+        // }
 
 
         Debug.Log(
@@ -125,21 +157,27 @@ public class SecondBurstCamera : MonoBehaviour
     }
 
 
+    private void OnDisable()
+    {
+        ResetCamera();
+    }
+
     public void ResetCamera()
     {
         secondAimActive = false;
+        pendingFov = null;
 
 
-        if(overlay != null)
-        {
-            overlay.Hide();
-        }
+        // if(overlay != null)
+        // {
+        //     overlay.Hide();
+        // }
 
 
-        if(cam != null)
-        {
-            cam.fieldOfView =
-                normalFOV;
-        }
+        // if(cam != null)
+        // {
+        //     cam.fieldOfView =
+        //         normalFOV;
+        // }
     }
 }

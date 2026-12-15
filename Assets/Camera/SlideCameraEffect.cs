@@ -52,12 +52,41 @@ public class SlideCameraEffect : MonoBehaviour
             cam = GetComponent<Camera>();
     }
 
-    void Update()
-    {
-        if (player == null || cam == null) return;
+    private bool hadHeight;
+    private bool hadTilt;
 
-        HandleHeight();
-        HandleSlideFX();
+    private bool CanWrite => isActiveAndEnabled && cam && player && player.StateMachine != null;
+    private bool Sliding => CanWrite && player.slideState != null &&
+        ReferenceEquals(player.GetCurrentState(), player.slideState);
+    public bool OwnsTilt => Sliding;
+    public bool OwnsFov => Sliding;
+    public bool OwnsHeight => Sliding || (CanWrite && player.crouchState != null &&
+        ReferenceEquals(player.GetCurrentState(), player.crouchState));
+
+    void OnDisable()
+    {
+        hadHeight = false;
+        hadTilt = false;
+    }
+
+    // void Update()
+    void LateUpdate()
+    {
+        // if (player == null || cam == null) return;
+        bool height = OwnsHeight;
+        bool tilt = OwnsTilt;
+        if (height && !hadHeight)
+            currentY = transform.localPosition.y;
+        if (tilt && !hadTilt)
+            currentTilt = Mathf.DeltaAngle(0f, transform.localEulerAngles.z);
+
+        hadHeight = height;
+        hadTilt = tilt;
+
+        if (height)
+            HandleHeight();
+        if (tilt)
+            HandleSlideFX();
     }
 
     void HandleHeight()
