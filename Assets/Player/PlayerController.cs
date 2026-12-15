@@ -64,6 +64,7 @@ public class PlayerController : MonoBehaviour
     public PlayerGrappleMovement grappleMovement;
 // 新的技能
     public MomentumAimIndicator aimIndicator;
+    public BurstLandingMomentum burstLandingMomentum { get; private set; }
     public MomentumBurstState momentumBurstState;
     public MomentumAimState momentumAimState;
     public MomentumChargeSystem momentumCharge;
@@ -121,6 +122,7 @@ public class PlayerController : MonoBehaviour
         slideState = new SlideState(this);
         crouchState = new CrouchState(this);
         wallRunState = new WallRunState(this);
+        burstLandingMomentum = new BurstLandingMomentum(this);
         momentumBurstState = new MomentumBurstState(this);
         momentumAimState = new MomentumAimState(this);
         burstWindowState = new BurstWindowState(this);

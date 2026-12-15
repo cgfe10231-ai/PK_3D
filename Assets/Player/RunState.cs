@@ -11,6 +11,9 @@ public class RunState : IPlayerState
 
     public void Enter() 
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "RunState.Enter");
+#endif // TASK08
         Debug.Log("<color=green>进入跑步</color>");
 
         if(player.sensor.isHeadBlocked)
@@ -20,6 +23,9 @@ public class RunState : IPlayerState
         }
 
           player.runCamera.SetNormal();
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "RunState.AfterSetNormal");
+#endif // TASK08
     }
 
     public void Update()

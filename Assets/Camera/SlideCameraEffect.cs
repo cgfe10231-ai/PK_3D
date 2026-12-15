@@ -163,8 +163,15 @@ public class SlideCameraEffect : MonoBehaviour
 
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, Time.deltaTime * fovSmooth);
 
+        float previousTilt = currentTilt;
         currentTilt = Mathf.Lerp(currentTilt, targetTilt, Time.deltaTime * tiltSmooth);
 
-        transform.localRotation = Quaternion.Euler(0, 0, currentTilt);
+        // transform.localRotation = Quaternion.Euler(0, 0, currentTilt);
+        if (isSliding || previousTilt != 0f || currentTilt != 0f)
+        {
+            Vector3 angles = transform.localEulerAngles;
+            angles.z = currentTilt;
+            transform.localEulerAngles = angles;
+        }
     }
 }

@@ -130,6 +130,8 @@ public class PlayerMotor : MonoBehaviour
     }
     void HandleMomentum()
     {
+        if (player.burstLandingMomentum.TryBrake(Time.deltaTime))
+            return;
 
 // 防PlayerMotor 把 Slide 自己的速度吃掉了
  if (player.GetCurrentState() is SlideState)
@@ -158,6 +160,8 @@ public class PlayerMotor : MonoBehaviour
         {
             motionData.momentumVelocity = Vector3.zero;
         }
+
+        player.burstLandingMomentum.RecordVelocity();
     }
 
 }

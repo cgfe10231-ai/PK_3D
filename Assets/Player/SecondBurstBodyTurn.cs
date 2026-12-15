@@ -51,6 +51,9 @@ public class SecondBurstBodyTurn : MonoBehaviour
     // public void BeginTurn()
     public void BeginTurn(Vector3 initialDirection)
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.BeginTurn", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} endProgress={alignmentEndProgress:R} exponent={alignmentExponent:R} tolerance={alignmentTolerance:R}");
+#endif // TASK08
         EndTurn();
         phase = isActiveAndEnabled ? Phase.Aligning : Phase.Released;
         FollowDirection(initialDirection, 0f);
@@ -59,6 +62,9 @@ public class SecondBurstBodyTurn : MonoBehaviour
     // public void FollowDirection(Vector3 direction)
     public void FollowDirection(Vector3 direction, float t)
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.FollowDirection", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} t={t:R} tangent={direction.ToString("G9")}");
+#endif // TASK08
         if (!IsOwningYaw)
             return;
 
@@ -74,6 +80,9 @@ public class SecondBurstBodyTurn : MonoBehaviour
         float currentTargetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
         float yawStep = Mathf.DeltaAngle(currentBodyYaw, currentTargetYaw);
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Angles", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} currentTargetYaw={currentTargetYaw:R} currentBodyYaw={currentBodyYaw:R} gap={yawStep:R}");
+#endif // TASK08
         if (phase == Phase.Aligning)
         {
             // float maxStep = alignmentTurnSpeed * Time.deltaTime;
@@ -88,9 +97,15 @@ public class SecondBurstBodyTurn : MonoBehaviour
                 hasInitialYawOffset = true;
             }
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Offset", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} ");
+#endif // TASK08
             if (Mathf.Abs(yawStep) <= alignmentTolerance || t >= alignmentEndProgress)
             {
                 phase = Phase.Locked;
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Locked", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} ");
+#endif // TASK08
             }
             else
             {
@@ -100,10 +115,16 @@ public class SecondBurstBodyTurn : MonoBehaviour
                 float u = Mathf.Clamp01(t / alignmentEndProgress);
                 float residual = Mathf.Pow(1f - u, alignmentExponent);
                 float remainingYawOffset = initialYawOffset * residual;
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Residual", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} remainingYawOffset={remainingYawOffset:R}");
+#endif // TASK08
 
                 if (Mathf.Abs(remainingYawOffset) <= alignmentTolerance)
                 {
                     phase = Phase.Locked;
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Locked", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} ");
+#endif // TASK08
                 }
                 else
                 {
@@ -115,14 +136,26 @@ public class SecondBurstBodyTurn : MonoBehaviour
 
         // 围绕世界竖轴旋转，保留身体俯仰和侧倾。锁定后直接应用完整角差。
         // transform.Rotate(Vector3.up, yaw, Space.World);
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Rotate.Before", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} yawStep={yawStep:R}");
+#endif // TASK08
         transform.Rotate(Vector3.up, yawStep, Space.World);
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.Rotate.After", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} yawStep={yawStep:R}");
+#endif // TASK08
     }
 
     public void EndTurn()
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.EndTurn.Before", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} ");
+#endif // TASK08
         phase = Phase.Released;
         hasInitialYawOffset = false;
         initialYawOffset = 0f;
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(GetComponent<PlayerController>(), "Turn.EndTurn.After", $"phase={phase} hasOffset={hasInitialYawOffset} initialYawOffset={initialYawOffset:R} ");
+#endif // TASK08
     }
 
     private void OnDisable()

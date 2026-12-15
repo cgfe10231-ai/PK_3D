@@ -56,10 +56,16 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
     private void ReleaseBodyTurn()
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "ReleaseBodyTurn.Before");
+#endif // TASK08
         if (bodyTurn)
             bodyTurn.EndTurn();
 
         bodyTurn = null;
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "ReleaseBodyTurn.After");
+#endif // TASK08
     }
 
     // =========================================
@@ -98,6 +104,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
     public void Enter()
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondBurstState.Enter");
+#endif // TASK08
         timer = 0f;
         bursting = false;
         ReleaseBodyTurn();
@@ -199,6 +208,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
         bursting = true;
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Curve(player, bezierAim, duration);
+#endif // TASK08
         bodyTurn = player.GetComponent<SecondBurstBodyTurn>();
         if (bodyTurn && bodyTurn.isActiveAndEnabled)
             // bodyTurn.BeginTurn();
@@ -248,6 +260,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
     public void Update()
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondBurstState.Update");
+#endif // TASK08
         if (!bursting)
             return;
 
@@ -301,6 +316,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
         Vector3 direction =
             bezierAim.GetDirection(t);
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Tangent(player, t, direction);
+#endif // TASK08
         if (bodyTurn && bodyTurn.isActiveAndEnabled)
             // bodyTurn.FollowDirection(direction);
             bodyTurn.FollowDirection(direction, t);
@@ -370,6 +388,9 @@ public class SecondBurstState : IPlayerState ,IGravityProvider
 
     public void Exit()
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondBurstState.Exit");
+#endif // TASK08
         bursting = false;
         ReleaseBodyTurn();
         timer = 0f;

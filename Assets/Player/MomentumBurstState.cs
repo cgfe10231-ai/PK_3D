@@ -13,7 +13,7 @@ public class MomentumBurstState : IPlayerState
     // ==========================================
 
     public float maxDistance = 20f;
-    public float burstSpeed = 45f;
+    public float burstSpeed = 30f;
 
     // ==========================================
     // 反射后的镜头转向
@@ -73,6 +73,7 @@ public class MomentumBurstState : IPlayerState
         // 第一段的初始速度
         player.motionData.momentumVelocity =
             direction * burstSpeed;
+        player.burstLandingMomentum.BeginBurst();
 
         Debug.Log(
             $"<color=#00FF88>[BURST START]</color> " +
@@ -90,6 +91,17 @@ public class MomentumBurstState : IPlayerState
 
     public void Update()
     {
+        if (player.burstLandingMomentum.TryLand())
+        {
+            rotatingToReflectedDirection = false;
+            pendingBurstEnd = false;
+            rotationTimer = 0f;
+            preserveVelocityForNextState = true;
+            player.aimIndicator.UnlockDirection();
+            player.StateMachine.SwitchState(player.runState);
+            return;
+        }
+
         // --------------------------------------
         // 1. 更新反射后的镜头转向
         // --------------------------------------
@@ -158,7 +170,8 @@ public class MomentumBurstState : IPlayerState
                 $"point={hit.point}"
             );
 
-            EndBurst();
+            // EndBurst();
+            EndBurst(hitObstacle: true);
             return;
         }
 
@@ -170,6 +183,7 @@ public class MomentumBurstState : IPlayerState
 
         player.motionData.momentumVelocity =
             direction * burstSpeed;
+        player.burstLandingMomentum.RecordVelocity();
 
         // --------------------------------------
         // 6. 第一段距离结束
@@ -255,6 +269,7 @@ public class MomentumBurstState : IPlayerState
         // 开始“反射后的镜头转向周期”
         // --------------------------------------
 
+        player.burstLandingMomentum.RecordVelocity();
         BeginReflectionRotation();
 
         // --------------------------------------
@@ -377,7 +392,8 @@ public class MomentumBurstState : IPlayerState
     // 第一段结束
     // ==========================================
 
-    private void EndBurst()
+    // private void EndBurst()
+    private void EndBurst(bool hitObstacle = false)
     {
         // --------------------------------------
         // 关键：
@@ -385,9 +401,25 @@ public class MomentumBurstState : IPlayerState
         // 这里不能清 momentumVelocity。
         // --------------------------------------
 
-        preserveVelocityForNextState = true;
+        // preserveVelocityForNextState = true;
+        preserveVelocityForNextState = !hitObstacle;
 
         player.aimIndicator.UnlockDirection();
+
+        if (hitObstacle)
+        {
+            // SwitchState 会先调用 Exit() 清除爆发动量，再进入 RunState。
+            player.StateMachine.SwitchState(player.runState);
+            return;
+        }
+
+        player.motionData.momentumVelocity *=
+            Mathf.Clamp(
+                player.moveConfig.firstBurstEndMomentumPercent,
+                0f,
+                100f
+            ) / 100f;
+        player.burstLandingMomentum.RecordVelocity();
 
         Debug.Log(
             $"<color=#FF8800>[BURST END]</color> " +
@@ -421,6 +453,7 @@ public class MomentumBurstState : IPlayerState
         // 才允许直接清掉速度。
         // --------------------------------------
 
+        player.burstLandingMomentum.Release();
         player.motionData.momentumVelocity =
             Vector3.zero;
     }

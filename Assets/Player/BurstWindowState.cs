@@ -41,6 +41,12 @@ public class BurstWindowState : IPlayerState
         if (player == null)
             return;
 
+        if (player.burstLandingMomentum.TryLand())
+        {
+            player.StateMachine.SwitchState(player.runState);
+            return;
+        }
+
 
         // =====================================
         // 先计时
@@ -105,6 +111,7 @@ public class BurstWindowState : IPlayerState
             // → 进入幕布
             // =================================
 
+            player.burstLandingMomentum.Release();
             player.secondBurstOverlay.Show();
 
 

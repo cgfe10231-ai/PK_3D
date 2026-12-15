@@ -508,6 +508,9 @@ public class SecondAimState : IPlayerState
                     );
 
                     // ConfirmAim();
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondAimState.BSelected");
+#endif // TASK08
                     waitingForVisualConfirm = true;
                     visualConfirmTimer = 0f;
                 }
@@ -1001,6 +1004,9 @@ public class SecondAimState : IPlayerState
         // 1. 当前状态必须真的处于瞄准中
         // =====================================
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondAimState.ConfirmAim");
+#endif // TASK08
         if (!initialized)
         {
             Debug.LogWarning(
@@ -1108,11 +1114,17 @@ public class SecondAimState : IPlayerState
         );
 
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondAimState.BeforeOverlay");
+#endif // TASK08
         overlay.ReceiveAimResult(
             startPoint,
             endPoint,
             direction
         );
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondAimState.AfterOverlay");
+#endif // TASK08
 
 
 
@@ -1158,6 +1170,9 @@ public class SecondAimState : IPlayerState
 
     public void Exit()
     {
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "SecondAimState.Exit");
+#endif // TASK08
         initialized = false;
 
         // =====================================
@@ -1192,8 +1207,14 @@ public class SecondAimState : IPlayerState
         // 鼠标恢复
         // =====================================
 
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "Cursor.BeforeLock");
+#endif // TASK08
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+#if UNITY_EDITOR // TASK08
+        Task08Trace.Log(player, "Cursor.AfterLock");
+#endif // TASK08
 
         // =====================================
         // 下一轮必须重新收到 true
