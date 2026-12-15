@@ -106,6 +106,11 @@ public class BurstWindowState : IPlayerState
             }
 
 
+            if (player.sensor.TryGetBurstGroundDistance(out float distance) &&
+                BurstLandingPrediction.EntersBuffer(distance, player.motionData,
+                    player.moveConfig, Time.deltaTime))
+                return;
+
             // =================================
             // 第二次右键成功
             // → 进入幕布

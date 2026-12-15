@@ -44,6 +44,27 @@ public class PlayerEnvironmentSensor : MonoBehaviour
         isGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, groundMask);
     }
 
+    public bool TryGetBurstGroundDistance(out float distance)
+    {
+        distance = float.PositiveInfinity;
+        Bounds bounds = controller.bounds;
+        Vector3 origin = groundCheck.position;
+        origin.y = bounds.min.y + controller.skinWidth;
+
+        foreach (RaycastHit hit in Physics.RaycastAll(origin, Vector3.down,
+                     Mathf.Infinity, groundMask, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider.transform.IsChildOf(transform) ||
+                Vector3.Angle(hit.normal, Vector3.up) > controller.slopeLimit)
+                continue;
+
+            // 射线起点抬高的部分不计入脚底间距。
+            distance = Mathf.Min(distance, Mathf.Max(0f, bounds.min.y - hit.point.y));
+        }
+
+        return !float.IsPositiveInfinity(distance);
+    }
+
     void CheckSlope()
     {
         RaycastHit hit;

@@ -40,6 +40,10 @@ public class PlayerMoveConfig : MonoBehaviour
     [Tooltip("第一段残余动量允许产生的最大额外制动位移，单位为米。")]
     public float landingMaxBrakeDistance = 2f;
 
+    [Min(0f)]
+    [Tooltip("二段幕布开启前的落地预测缓冲距离，单位为毫米。")]
+    public float burstLandingBufferMm = 5f;
+
     [Header("Second Burst")]
     [Min(0.001f)]
     [Tooltip("第二段爆发持续时间，单位为秒。")]
