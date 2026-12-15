@@ -61,35 +61,28 @@ public sealed class BurstLandingMomentum
             !(state is MomentumBurstState || state is BurstWindowState || state is RunState) ||
             !expectedVelocity.Equals(player.motionData.momentumVelocity))
         {
-            // Release();
-            // 失去写入权不应抹掉 Motor 已确认、状态尚未消费的接触。
-            tracking = false;
+            Release();
             return false;
         }
 
         return true;
     }
 
-    // public bool TryLand()
-    public bool TryConfirmLanding()
+    public bool TryLand()
     {
         // Motor 先检测到落地时，保留中断信号供状态消费，即使速度已经归零。
         if (landed)
             return true;
 
-        // 旧近地判据已停用：
         // 与 PlayerEnvironmentSensor.CheckGround 使用相同参数，按当前脚底位置取样。
-        // PlayerEnvironmentSensor sensor = player.sensor;
-        // if (!Physics.CheckSphere(sensor.groundCheck.position, sensor.groundDistance, sensor.groundMask))
-        if (!player.sensor.HasBurstGroundContact)
+        PlayerEnvironmentSensor sensor = player.sensor;
+        if (!Physics.CheckSphere(sensor.groundCheck.position, sensor.groundDistance, sensor.groundMask))
             return false;
 
-        // 即使动量已经耗尽，也要把真实接触传给窗口。失去速度写入权时不写速度。
-        bool owns = OwnsVelocity();
-        landed = true;
-        if (!owns)
+        if (!OwnsVelocity())
             return true;
 
+        landed = true;
         initialVelocity = Vector3.ProjectOnPlane(expectedVelocity, Vector3.up);
         float speed = initialVelocity.magnitude;
         if (speed > 0f)
@@ -107,14 +100,7 @@ public sealed class BurstLandingMomentum
     // 仅由 HandleMomentum 推进一次。返回 true 时本次移动不再使用通用衰减。
     public bool TryBrake(float deltaTime)
     {
-        // if (!OwnsVelocity() || !TryLand())
-        // Motor 先更新时，即使没有可制动的速度，也要为爆发或窗口保留落地信号。
-        bool owns = OwnsVelocity();
-        if (!owns && !(player.GetCurrentState() is MomentumBurstState) &&
-            !(player.GetCurrentState() is BurstWindowState))
-            return false;
-
-        if (!TryConfirmLanding() || !owns)
+        if (!OwnsVelocity() || !TryLand())
             return false;
 
         if (!tracking)
