@@ -19,6 +19,7 @@ public class BurstWindowState : IPlayerState
     private PlayerController player;
 
     private float timer;
+    private bool blockedPress;
 
     public float windowTime = 0.5f;
 
@@ -32,6 +33,7 @@ public class BurstWindowState : IPlayerState
     public void Enter()
     {
         timer = 0f;
+        blockedPress = false;
     }
 
 
@@ -41,7 +43,8 @@ public class BurstWindowState : IPlayerState
         if (player == null)
             return;
 
-        if (player.burstLandingMomentum.TryLand())
+        // if (player.burstLandingMomentum.TryLand())
+        if (player.burstLandingMomentum.TryConfirmLanding())
         {
             player.StateMachine.SwitchState(player.runState);
             return;
@@ -88,8 +91,29 @@ public class BurstWindowState : IPlayerState
         // 不认 held
         // =====================================
 
+        // PlayerInput 和状态更新可能先后互换，同一次被拦截的按下不能重放。
+        if (!player.inputData.momentumPressed)
+            blockedPress = false;
+
         if (player.inputData.momentumPressed)
         {
+            if (blockedPress)
+                return;
+
+            var prediction = player.GetComponent<PlayerMotor>().PredictBurstLanding();
+            if (prediction.region == BurstLandingPrediction.Region.Buffer)
+            {
+                blockedPress = true;
+                return;
+            }
+
+            if (prediction.region == BurstLandingPrediction.Region.Contact)
+            {
+                player.burstLandingMomentum.TryConfirmLanding();
+                player.StateMachine.SwitchState(player.runState);
+                return;
+            }
+
            
             if (player.secondBurstOverlay == null)
             {

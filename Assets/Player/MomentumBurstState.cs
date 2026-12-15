@@ -91,7 +91,8 @@ public class MomentumBurstState : IPlayerState
 
     public void Update()
     {
-        if (player.burstLandingMomentum.TryLand())
+        // if (player.burstLandingMomentum.TryLand())
+        if (player.burstLandingMomentum.TryConfirmLanding())
         {
             rotatingToReflectedDirection = false;
             pendingBurstEnd = false;

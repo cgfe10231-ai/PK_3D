@@ -89,6 +89,53 @@ public class PlayerMotor : MonoBehaviour
             }
 
 
+    // 仅用于 BurstWindowState。从当前已提交的速度和位置向前看一次 Move。
+    // 即使 Motor 已先更新，也只在副本上预测下一步，不回写或重放本帧积分。
+    public BurstLandingPrediction.Result PredictBurstLanding()
+    {
+        PlayerEnvironmentSensor sensor = player.sensor;
+        float dt = Mathf.Max(0f, Time.deltaTime);
+        Vector3 gravity = motionData.gravityVelocity;
+        float acceleration = 0f;
+        GravityProfile profile = GetGravityProfile();
+
+        // 与 HandleGravity 的开关、覆盖和近地分支一致。isGrounded 仅决定重力规则。
+        if (motionData.useGravity)
+        {
+            if (profile.accelerationScale == 0f && profile.velocityScale == 0f)
+                gravity = Vector3.zero;
+            else if (sensor.isGrounded)
+            {
+                if (gravity.y < 0f)
+                    gravity.y = -2f;
+            }
+            else
+                acceleration = player.moveConfig.gravity * profile.accelerationScale;
+        }
+
+        Vector3 momentum = motionData.momentumVelocity;
+        float downSpeed = -(motionData.moveVelocity.y + gravity.y +
+            momentum.y + motionData.externalVelocity.y);
+
+        // 窗口内依次执行重力积分、通用动量衰减、四分量合成和 Move。
+        gravity.y += acceleration * dt;
+        momentum = Vector3.MoveTowards(momentum, Vector3.zero, momentumDecay * dt);
+        if (momentum.sqrMagnitude < momentumStop * momentumStop)
+            momentum = Vector3.zero;
+
+        Vector3 step = BurstLandingPrediction.NextDisplacement(
+            motionData.moveVelocity + gravity + momentum + motionData.externalVelocity, dt);
+        if (step.magnitude < controller.minMoveDistance)
+            step = Vector3.zero;
+
+        float epsilon = Mathf.Max(0f, player.moveConfig.burstLandingBufferMm) * 0.001f;
+        float gap = sensor.GetBurstGroundGap(Vector3.zero);
+        float destinationGap = step.x == 0f && step.z == 0f
+            ? gap : sensor.GetBurstGroundGap(step);
+        return BurstLandingPrediction.Evaluate(sensor.HasBurstGroundContact, gap, destinationGap,
+            sensor.CrossesBurstGround(step, epsilon), epsilon, step, downSpeed, -acceleration);
+    }
+
     private GravityProfile GetGravityProfile()
     {
         if (player.GetCurrentState() is IGravityProvider provider)
