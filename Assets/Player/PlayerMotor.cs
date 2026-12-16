@@ -22,6 +22,7 @@ public class PlayerMotor : MonoBehaviour
     private PlayerController player;
     private CharacterController controller;
     private PlayerMotionData motionData;
+    private DynamicGravity dynamicGravity;
     private Rigidbody rb;
     private Vector3 lastPosition;
 
@@ -36,6 +37,7 @@ public class PlayerMotor : MonoBehaviour
         player = GetComponent<PlayerController>();
         controller = GetComponent<CharacterController>();
         motionData = GetComponent<PlayerMotionData>();
+        dynamicGravity = GetComponent<DynamicGravity>();
         rb = GetComponent<Rigidbody>();
 
         if (rb != null && (!rb.isKinematic || rb.useGravity))
@@ -52,7 +54,8 @@ public class PlayerMotor : MonoBehaviour
     void Update()
     {
 
-        GravityProfile gravityProfile = GetGravityProfile();
+        // GravityProfile gravityProfile = GetGravityProfile();
+        GravityProfile gravityProfile = GetGravityProfile(out float? maxFallSpeed);
 
         HandleGravity(gravityProfile);
 
@@ -64,6 +67,9 @@ public class PlayerMotor : MonoBehaviour
             motionData.momentumVelocity +
             motionData.externalVelocity;
             
+        if (maxFallSpeed.HasValue)
+            LimitFallSpeed(ref finalVelocity, maxFallSpeed.Value);
+
             motionData.finalVelocity = finalVelocity;
 
 
@@ -89,8 +95,34 @@ public class PlayerMotor : MonoBehaviour
             }
 
 
-    private GravityProfile GetGravityProfile()
+    private void LimitFallSpeed(ref Vector3 velocity, float maxFallSpeed)
     {
+        float minimumY = -maxFallSpeed;
+        if (velocity.y >= minimumY)
+            return;
+
+        float otherY = motionData.moveVelocity.y + motionData.momentumVelocity.y +
+            motionData.externalVelocity.y;
+        // 其他槽单独超限时只裁剪本帧输出。
+        if (otherY >= minimumY && motionData.gravityVelocity.y < 0f)
+            motionData.gravityVelocity.y = Mathf.Min(0f, minimumY - otherY);
+
+        velocity.y = minimumY;
+    }
+
+    // private GravityProfile GetGravityProfile()
+    private GravityProfile GetGravityProfile(out float? maxFallSpeed)
+    {
+        float verticalSpeed = motionData.moveVelocity.y + motionData.gravityVelocity.y +
+            motionData.momentumVelocity.y + motionData.externalVelocity.y;
+        if (player.StateMachine.TryGetDynamicGravity(player, dynamicGravity, verticalSpeed,
+            out GravityProfile profile, out float limit))
+        {
+            maxFallSpeed = limit;
+            return profile;
+        }
+
+        maxFallSpeed = null;
         if (player.GetCurrentState() is IGravityProvider provider)
         {
             return provider.GetGravityProfile();

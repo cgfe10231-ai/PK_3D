@@ -13,9 +13,18 @@ public class RopeStateMachine
 
     public void SwitchState(IRopeState newState)
     {
+        bool released = currentState is RopeSwingState && newState is RopeIdleState &&
+            !rope.isSwinging;
+
         currentState?.Exit();
         currentState = newState;
+        if (newState is RopeSwingState)
+            rope.player.StateMachine.RevokeDynamicGravity();
+
         currentState.Enter();
+
+        if (released)
+            rope.player.StateMachine.OnRopeReleased(rope.player);
     }
 
    public void Update()
