@@ -6,6 +6,9 @@ public class RopeController
     public RopeStateMachine stateMachine;
 
     public RopeData currentRope;
+    private readonly RopeData basicRope;
+    private readonly RopeData steeringRope;
+    private float releaseChainWindow;
 
     public RopePoint currentPoint;
     public Vector3 grapplePoint;
@@ -24,9 +27,18 @@ public class RopeController
     {
         this.player = player;
         currentRope = player.currentRope;
+        basicRope = player.currentRope;
+        steeringRope = player.steeringRope;
 
         stateMachine = new RopeStateMachine(this);
         stateMachine.SwitchState(new RopeIdleState(this));
+    }
+
+    internal void SelectRope(RopeType type)
+    {
+        RopeData selected = type == RopeType.Steering ? steeringRope : basicRope;
+        if (selected && selected.ropeType == type)
+            currentRope = selected;
     }
 
     public void Update()
@@ -38,6 +50,8 @@ public class RopeController
     internal void RecordSwingRelease()
     {
         lastReleaseTime = Time.time;
+        // 切换配置不改变上一次释放已经获得的补速窗口。
+        releaseChainWindow = currentRope ? currentRope.chainReconnectWindow : 0f;
         lastReleasedPoint = currentPoint;
         chainAvailable = true;
         ExpireChain();
@@ -51,7 +65,8 @@ public class RopeController
         IPlayerState state = player.GetCurrentState();
         if (!lastReleasedPoint || !currentRope || player.sensor.isGrounded ||
             !(state is RunState || state is JumpState) ||
-            Time.time - lastReleaseTime > currentRope.chainReconnectWindow)
+            // Time.time - lastReleaseTime > currentRope.chainReconnectWindow)
+            Time.time - lastReleaseTime > releaseChainWindow)
             chainAvailable = false;
     }
 

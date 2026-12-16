@@ -15,6 +15,10 @@ public class PlayerInput : MonoBehaviour
     [HideInInspector] public bool momentumReleased;
     [HideInInspector] public bool momentumHeld;
 
+    // 按查询帧读取，避免切换请求跨越脱绳帧。
+    public bool ropeSwitchPressed => Input.GetMouseButtonDown(3);
+    public bool ropeReleased => Input.GetKeyUp(KeyCode.R);
+
     void Update()
     {
         moveInput.x = Input.GetAxisRaw("Horizontal");

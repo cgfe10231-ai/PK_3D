@@ -10,6 +10,7 @@ public class PlayerController : MonoBehaviour
     // 绳索模块
     [Header("Rope")]
     public RopeData currentRope;
+    public RopeData steeringRope;
     public Transform ropeOrigin;
 
     // 层级过滤

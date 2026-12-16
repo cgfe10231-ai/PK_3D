@@ -1,0 +1,125 @@
+// 功能：转向绳的独立摆荡运动状态。
+// 使用位置：由 RopeStateMachine 创建并派发，无需挂载。
+// 负责：入绳继承与补速、切向重力及衰减、定长位移换算和释放动量交接。
+// 不负责：切换和释放判断、方向算法、最终移动、碰撞处理或镜头表现。
+using UnityEngine;
+
+public sealed class RopeSteeringState : IRopeState
+{
+    private readonly RopeController rope;
+    private readonly PlayerController player;
+    private readonly PlayerMotionData motion;
+    private RopeData config;
+    private bool previousUseGravity;
+
+    internal float Elapsed { get; private set; }
+    internal float AutoReleaseTime { get; private set; }
+
+    public RopeSteeringState(RopeController rope)
+    {
+        this.rope = rope;
+        player = rope.player;
+        motion = player.motionData;
+    }
+
+    public void Enter()
+    {
+        player.state.ropeOverrideMovement = true;
+        previousUseGravity = motion.useGravity;
+        motion.useGravity = false;
+        config = rope.currentRope;
+        Elapsed = 0f;
+        AutoReleaseTime = Mathf.Max(0.01f, config.autoReleaseTime);
+
+        Vector3 offset = player.transform.position - rope.grapplePoint;
+        rope.ropeLength = Mathf.Max(offset.magnitude, player.controller.radius + config.minLengthPadding);
+        Vector3 radial = GetRadial(offset);
+        Vector3 inherited = motion.moveVelocity + motion.gravityVelocity +
+            motion.momentumVelocity + motion.externalVelocity;
+        if (inherited.sqrMagnitude < 0.01f)
+            inherited = motion.finalVelocity;
+        if (inherited.sqrMagnitude < 0.01f)
+            inherited = motion.currentVelocity;
+
+        Vector3 tangent = Vector3.ProjectOnPlane(inherited, radial);
+        Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, radial);
+        float minimum = config.minimumForwardSpeed;
+        if (rope.ConsumeChain())
+            minimum *= config.chainEnterBoostMultiplier;
+
+        if (forward.sqrMagnitude > 0.0001f)
+        {
+            forward.Normalize();
+            float deficit = minimum - Vector3.Dot(tangent, forward);
+            if (deficit > 0f)
+                tangent += forward * deficit;
+        }
+
+        rope.swingVelocity = tangent;
+        WriteMovement(Vector3.zero);
+    }
+
+    public void Update()
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f)
+        {
+            WriteMovement(Vector3.zero);
+            return;
+        }
+
+        Elapsed += dt;
+        // 以上一次 Motor 移动后的实际位置为准，碰撞后也重新取径向。
+        Vector3 offset = player.transform.position - rope.grapplePoint;
+        Vector3 radial = GetRadial(offset);
+        Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
+        Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
+        tangent *= Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
+
+        float speed = tangent.magnitude;
+        if (speed > 0f)
+        {
+            Transform camera = player.MainCamera.transform;
+            Vector3 right = Vector3.ProjectOnPlane(camera.right, Vector3.up).normalized;
+            Vector3 direction = RopeSteering.Turn(tangent / speed, radial, camera.forward,
+                right, player.inputData.moveInput.x, config, dt);
+            tangent = direction * speed;
+        }
+
+        // 只把定长修正写入本帧移动槽，独立保留可交接的切向速度。
+        rope.swingVelocity = tangent;
+        Vector3 predicted = offset + tangent * dt;
+        Vector3 constrained = predicted.sqrMagnitude > 0.00000001f
+            ? predicted.normalized * rope.ropeLength
+            : radial * rope.ropeLength;
+        WriteMovement((constrained - offset) / dt);
+    }
+
+    private Vector3 GetRadial(Vector3 offset)
+    {
+        return offset.sqrMagnitude < 0.0001f ? -player.transform.forward : offset.normalized;
+    }
+
+    private void WriteMovement(Vector3 velocity)
+    {
+        motion.moveVelocity = velocity;
+        motion.gravityVelocity = Vector3.zero;
+        motion.momentumVelocity = Vector3.zero;
+        motion.externalVelocity = Vector3.zero;
+    }
+
+    internal void ReleaseMomentum()
+    {
+        motion.moveVelocity = Vector3.zero;
+        motion.momentumVelocity = rope.swingVelocity;
+        rope.isSwinging = false;
+        rope.RecordSwingRelease();
+    }
+
+    public void Exit()
+    {
+        motion.moveVelocity = Vector3.zero;
+        player.state.ropeOverrideMovement = false;
+        motion.useGravity = previousUseGravity;
+    }
+}

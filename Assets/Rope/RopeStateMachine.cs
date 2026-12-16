@@ -13,12 +13,15 @@ public class RopeStateMachine
 
     public void SwitchState(IRopeState newState)
     {
-        bool released = currentState is RopeSwingState && newState is RopeIdleState &&
+        // bool released = currentState is RopeSwingState && newState is RopeIdleState &&
+        bool released = (currentState is RopeSwingState || currentState is RopeSteeringState) &&
+            newState is RopeIdleState &&
             !rope.isSwinging;
 
         currentState?.Exit();
         currentState = newState;
-        if (newState is RopeSwingState)
+        // if (newState is RopeSwingState)
+        if (newState is RopeSwingState || newState is RopeSteeringState)
             rope.player.StateMachine.RevokeDynamicGravity();
 
         currentState.Enter();
@@ -31,8 +34,24 @@ public class RopeStateMachine
     {   
     currentState?.Update();
 
+    if (currentState is RopeSteeringState steering)
+    {
+        if (steering.Elapsed >= steering.AutoReleaseTime || rope.player.inputData.ropeReleased)
+        {
+            steering.ReleaseMomentum();
+            SwitchState(new RopeIdleState(rope));
+        }
+        return;
+    }
+
     if (currentState is RopeIdleState idle)
     {
+        if (rope.player.inputData.ropeSwitchPressed && rope.currentRope)
+        {
+            rope.SelectRope(rope.currentRope.ropeType == RopeType.Basic
+                ? RopeType.Steering : RopeType.Basic);
+        }
+
         if (rope.swingRequest)
         {
             rope.swingRequest = false;
@@ -46,7 +65,11 @@ public class RopeStateMachine
                 rope.grapplePoint = target.transform.position;
                 rope.isSwinging = true;
 
-                SwitchState(new RopeSwingState(rope));
+                // SwitchState(new RopeSwingState(rope));
+                if (rope.currentRope && rope.currentRope.ropeType == RopeType.Steering)
+                    SwitchState(new RopeSteeringState(rope));
+                else
+                    SwitchState(new RopeSwingState(rope));
                   }
              }
           }

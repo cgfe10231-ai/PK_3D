@@ -1,11 +1,18 @@
 using UnityEngine;
 // 绳索配置数据
 
+public enum RopeType
+{
+    Basic = 0,
+    Steering = 1
+}
+
 [CreateAssetMenu(menuName = "Rope/Rope Data")]
 public class RopeData : ScriptableObject
 {
     [Header("Info")]
     public string ropeName;
+    public RopeType ropeType = RopeType.Basic;
 
     [Header("Physics")]
     public float ropeLength = 10f;
@@ -37,7 +44,12 @@ public class RopeData : ScriptableObject
     public float chainReconnectWindow = 0.5f;
 
     [Header("Control")]
+    [Tooltip("转向绳 A/D 左右方向偏置强度。")]
     public float swingControl = 2f;
+
+    [Min(0f)]
+    [Tooltip("转向绳每秒最大转向角度（度/秒）。")]
+    public float steeringTurnRate = 180f;
 
     [Header("Special")]
     public bool canBreak;

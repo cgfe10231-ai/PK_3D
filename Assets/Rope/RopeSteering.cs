@@ -1,0 +1,24 @@
+// 功能：计算转向绳的切向单位方向。
+// 使用位置：由 RopeSteeringState 调用，无需挂载。
+// 负责：合并观察方向与左右偏置，在绳索切平面内限角转向。
+// 不负责：输入采集、速度与物理计算、移动、状态生命周期或镜头表现。
+using UnityEngine;
+
+public static class RopeSteering
+{
+    public static Vector3 Turn(Vector3 tangent, Vector3 radial, Vector3 view,
+        Vector3 horizontalRight, float horizontalInput, RopeData config, float deltaTime)
+    {
+        Vector3 target = view + horizontalRight * (horizontalInput * config.swingControl);
+        target = Vector3.ProjectOnPlane(target, radial);
+        if (target.sqrMagnitude < 0.000001f)
+            return tangent;
+
+        // 用径向轴确定旋转平面，即使目标正好反向也不会转出切平面。
+        float angle = Vector3.SignedAngle(tangent, target.normalized, radial);
+        float limit = Mathf.Max(0f, config.steeringTurnRate * deltaTime);
+        float step = Mathf.Clamp(angle, -limit, limit);
+        Vector3 turned = Quaternion.AngleAxis(step, radial) * tangent;
+        return Vector3.ProjectOnPlane(turned, radial).normalized;
+    }
+}
