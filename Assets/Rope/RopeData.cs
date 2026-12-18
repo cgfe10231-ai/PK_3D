@@ -4,7 +4,8 @@ using UnityEngine;
 public enum RopeType
 {
     Basic = 0,
-    Steering = 1
+    Steering = 1,
+    Launch = 2
 }
 
 [CreateAssetMenu(menuName = "Rope/Rope Data")]
@@ -21,7 +22,13 @@ public class RopeData : ScriptableObject
 
     public float damping = 0.98f;
 
+    [Tooltip("弹射绳的弹性牵引加速度系数（s⁻²）。")]
     public float elasticity = 0f;
+
+    [Header("Launch")]
+    [Min(0f)]
+    [Tooltip("弹射绳牵引力从零平滑建立到全强度的时间（秒）。")]
+    public float launchWindupTime = 0.08f;
 
     [Header("Basic Swing")]
     public float autoReleaseTime = 0.8f;

@@ -8,6 +8,7 @@ public class RopeController
     public RopeData currentRope;
     private readonly RopeData basicRope;
     private readonly RopeData steeringRope;
+    private readonly RopeData launchRope;
     private float releaseChainWindow;
 
     public RopePoint currentPoint;
@@ -29,6 +30,7 @@ public class RopeController
         currentRope = player.currentRope;
         basicRope = player.currentRope;
         steeringRope = player.steeringRope;
+        launchRope = player.launchRope;
 
         stateMachine = new RopeStateMachine(this);
         stateMachine.SwitchState(new RopeIdleState(this));
@@ -36,7 +38,9 @@ public class RopeController
 
     internal void SelectRope(RopeType type)
     {
-        RopeData selected = type == RopeType.Steering ? steeringRope : basicRope;
+        // RopeData selected = type == RopeType.Steering ? steeringRope : basicRope;
+        RopeData selected = type == RopeType.Launch ? launchRope :
+            type == RopeType.Steering ? steeringRope : basicRope;
         if (selected && selected.ropeType == type)
             currentRope = selected;
     }

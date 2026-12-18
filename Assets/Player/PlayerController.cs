@@ -11,6 +11,7 @@ public class PlayerController : MonoBehaviour
     [Header("Rope")]
     public RopeData currentRope;
     public RopeData steeringRope;
+    public RopeData launchRope;
     public Transform ropeOrigin;
 
     // 层级过滤

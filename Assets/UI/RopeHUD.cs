@@ -12,6 +12,7 @@ public sealed class RopeHUD : MonoBehaviour
     private GUIStyle numberStyle;
     private static readonly Color Cyan = new Color(0.48f, 0.79f, 0.81f);
     private static readonly Color Amber = new Color(0.89f, 0.72f, 0.45f);
+    private static readonly Color Coral = new Color(0.91f, 0.57f, 0.53f);
     private static readonly Color Edge = new Color(0.75f, 0.84f, 0.88f, 0.28f);
 
     private void Awake()
@@ -73,9 +74,12 @@ public sealed class RopeHUD : MonoBehaviour
         }
 
         bool steering = data.ropeType == RopeType.Steering;
-        Color accent = steering ? Amber : Cyan;
+        bool launch = data.ropeType == RopeType.Launch;
+        // Color accent = steering ? Amber : Cyan;
+        Color accent = launch ? Coral : steering ? Amber : Cyan;
         string label = string.IsNullOrWhiteSpace(data.ropeName)
-            ? (steering ? "转向绳" : "基础绳") : data.ropeName;
+            // ? (steering ? "转向绳" : "基础绳") : data.ropeName;
+            ? (launch ? "弹射绳" : steering ? "转向绳" : "基础绳") : data.ropeName;
 
         float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1280f, Screen.height / 720f), 0.8f, 2f);
         scale = Mathf.Min(scale, Screen.width / 220f, Screen.height / 92f);
@@ -91,20 +95,40 @@ public sealed class RopeHUD : MonoBehaviour
             Fill(0, 1, 1, 54, Edge);
             Fill(183, 1, 1, 54, Edge);
             Fill(0, 12, 2, 32, accent);
-            DrawRopeIcon(steering, accent);
+            if (launch)
+                DrawLaunchIcon(accent);
+            else
+                DrawRopeIcon(steering, accent);
             Fill(49, 12, 1, 32, Edge);
 
             GUI.color = Color.white;
             GUI.Label(new Rect(62, 8, 70, 26), label, nameStyle);
-            GUI.Label(new Rect(132, 9, 38, 24), steering ? "02 / 02" : "01 / 02", numberStyle);
-            Fill(63, 40, 51, 2, steering ? Edge : accent);
-            Fill(119, 40, 51, 2, steering ? accent : Edge);
+            // GUI.Label(new Rect(132, 9, 38, 24), steering ? "02 / 02" : "01 / 02", numberStyle);
+            // Fill(63, 40, 51, 2, steering ? Edge : accent);
+            // Fill(119, 40, 51, 2, steering ? accent : Edge);
+            GUI.Label(new Rect(132, 9, 38, 24), launch ? "03 / 03" : steering ? "02 / 03" : "01 / 03", numberStyle);
+            Fill(63, 40, 33, 2, data.ropeType == RopeType.Basic ? accent : Edge);
+            Fill(100, 40, 33, 2, steering ? accent : Edge);
+            Fill(137, 40, 33, 2, launch ? accent : Edge);
         }
         finally
         {
             GUI.matrix = matrix;
             GUI.color = tint;
         }
+    }
+
+    private static void DrawLaunchIcon(Color accent)
+    {
+        // 向上弹出的箭头与压缩弹簧。
+        Segment(18, 21, 26, 13, accent);
+        Segment(26, 13, 34, 21, accent);
+        Segment(26, 13, 26, 26, accent);
+        Segment(26, 26, 18, 29, accent);
+        Segment(18, 29, 34, 33, accent);
+        Segment(34, 33, 18, 37, accent);
+        Segment(18, 37, 26, 41, accent);
+        Fill(16, 41, 20, 2, accent);
     }
 
     private static void DrawRopeIcon(bool steering, Color accent)
