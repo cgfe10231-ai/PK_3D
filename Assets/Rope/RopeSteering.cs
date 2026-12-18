@@ -7,16 +7,19 @@ using UnityEngine;
 public static class RopeSteering
 {
     public static Vector3 Turn(Vector3 tangent, Vector3 radial, Vector3 view,
-        Vector3 horizontalRight, float horizontalInput, RopeData config, float deltaTime)
+        // Vector3 horizontalRight, float horizontalInput, RopeData config, float deltaTime)
+        Vector3 horizontalRight, float horizontalInput, float swingControl, float maxAngleDegrees)
     {
-        Vector3 target = view + horizontalRight * (horizontalInput * config.swingControl);
+        // Vector3 target = view + horizontalRight * (horizontalInput * config.swingControl);
+        Vector3 target = view + horizontalRight * (horizontalInput * swingControl);
         target = Vector3.ProjectOnPlane(target, radial);
         if (target.sqrMagnitude < 0.000001f)
             return tangent;
 
         // 用径向轴确定旋转平面，即使目标正好反向也不会转出切平面。
         float angle = Vector3.SignedAngle(tangent, target.normalized, radial);
-        float limit = Mathf.Max(0f, config.steeringTurnRate * deltaTime);
+        // float limit = Mathf.Max(0f, config.steeringTurnRate * deltaTime);
+        float limit = Mathf.Max(0f, maxAngleDegrees);
         float step = Mathf.Clamp(angle, -limit, limit);
         Vector3 turned = Quaternion.AngleAxis(step, radial) * tangent;
         return Vector3.ProjectOnPlane(turned, radial).normalized;

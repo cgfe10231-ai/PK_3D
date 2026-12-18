@@ -51,6 +51,18 @@ public class RopeData : ScriptableObject
     [Tooltip("转向绳每秒最大转向角度（度/秒）。")]
     public float steeringTurnRate = 180f;
 
+    [Tooltip("横轴为当前切向速度（m/s），纵轴为目标转向半径（m）。")]
+    public AnimationCurve steeringRadiusCurve = new AnimationCurve(
+        new Keyframe(0f, 2f, 0.16666667f, 0.16666667f),
+        new Keyframe(6f, 3f, 0.25f, 0.25f),
+        new Keyframe(12f, 5f, 0.41666667f, 0.41666667f),
+        new Keyframe(20f, 9f, 0.55f, 0.55f),
+        new Keyframe(30f, 15f, 0.6f, 0.6f))
+    {
+        preWrapMode = WrapMode.ClampForever,
+        postWrapMode = WrapMode.ClampForever
+    };
+
     [Header("Special")]
     public bool canBreak;
 

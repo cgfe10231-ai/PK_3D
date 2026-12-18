@@ -79,10 +79,16 @@ public sealed class RopeSteeringState : IRopeState
         float speed = tangent.magnitude;
         if (speed > 0f)
         {
+            // v / r 为弧度每秒，转成度每秒后再应用角速度上限。
+            float radius = Mathf.Max(0.001f, config.steeringRadiusCurve.Evaluate(speed));
+            float turnRate = Mathf.Min(speed / radius * Mathf.Rad2Deg, config.steeringTurnRate);
+            float maxAngleDegrees = Mathf.Max(0f, turnRate) * dt;
+
             Transform camera = player.MainCamera.transform;
             Vector3 right = Vector3.ProjectOnPlane(camera.right, Vector3.up).normalized;
             Vector3 direction = RopeSteering.Turn(tangent / speed, radial, camera.forward,
-                right, player.inputData.moveInput.x, config, dt);
+                // right, player.inputData.moveInput.x, config, dt);
+                right, player.inputData.moveInput.x, config.swingControl, maxAngleDegrees);
             tangent = direction * speed;
         }
 
