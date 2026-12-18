@@ -39,8 +39,7 @@ public class RopeStateMachine
 
     if (currentState is RopeLaunchState launch)
     {
-        if (launch.Elapsed >= launch.AutoReleaseTime || rope.player.inputData.ropeReleased ||
-            launch.AtAnchor)
+        if (launch.Elapsed >= launch.AutoReleaseTime || launch.AtAnchor)
         {
             launch.ReleaseMomentum();
             SwitchState(new RopeIdleState(rope));
