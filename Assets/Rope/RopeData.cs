@@ -5,7 +5,8 @@ public enum RopeType
 {
     Basic = 0,
     Steering = 1,
-    Launch = 2
+    Launch = 2,
+    Short = 3
 }
 
 [CreateAssetMenu(menuName = "Rope/Rope Data")]
@@ -22,13 +23,19 @@ public class RopeData : ScriptableObject
 
     public float damping = 0.98f;
 
-    [Tooltip("弹射绳的弹性牵引加速度系数（s⁻²）。")]
+    // [Tooltip("弹射绳的弹性牵引加速度系数（s⁻²）。")]
+    [Tooltip("弹射绳和短绳的弹性牵引加速度系数（s⁻²）。")]
     public float elasticity = 0f;
 
     [Header("Launch")]
     [Min(0f)]
     [Tooltip("弹射绳牵引力从零平滑建立到全强度的时间（秒）。")]
     public float launchWindupTime = 0.08f;
+
+    [Header("Short Rope")]
+    [Min(0f)]
+    [Tooltip("短绳主动收绳速度（m/s），目标长度使用 Rope Length。")]
+    public float shortReelSpeed = 24f;
 
     [Header("Basic Swing")]
     public float autoReleaseTime = 0.8f;
@@ -51,11 +58,13 @@ public class RopeData : ScriptableObject
     public float chainReconnectWindow = 0.5f;
 
     [Header("Control")]
-    [Tooltip("转向绳 A/D 左右方向偏置强度。")]
+    // [Tooltip("转向绳 A/D 左右方向偏置强度。")]
+    [Tooltip("转向绳和短绳的 A/D 左右方向偏置强度。")]
     public float swingControl = 2f;
 
     [Min(0f)]
-    [Tooltip("转向绳每秒最大转向角度（度/秒）。")]
+    // [Tooltip("转向绳每秒最大转向角度（度/秒）。")]
+    [Tooltip("转向绳和短绳每秒最大转向角度（度/秒）。")]
     public float steeringTurnRate = 180f;
 
     [Tooltip("横轴为当前切向速度（m/s），纵轴为目标转向半径（m）。")]

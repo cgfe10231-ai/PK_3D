@@ -16,7 +16,8 @@ public class RopeStateMachine
         // bool released = currentState is RopeSwingState && newState is RopeIdleState &&
         // bool released = (currentState is RopeSwingState || currentState is RopeSteeringState) &&
         bool released = (currentState is RopeSwingState || currentState is RopeSteeringState ||
-            currentState is RopeLaunchState) &&
+            // currentState is RopeLaunchState) &&
+            currentState is RopeLaunchState || currentState is RopeShortState) &&
             newState is RopeIdleState &&
             !rope.isSwinging;
 
@@ -24,7 +25,9 @@ public class RopeStateMachine
         currentState = newState;
         // if (newState is RopeSwingState)
         // if (newState is RopeSwingState || newState is RopeSteeringState)
-        if (newState is RopeSwingState || newState is RopeSteeringState || newState is RopeLaunchState)
+        // if (newState is RopeSwingState || newState is RopeSteeringState || newState is RopeLaunchState)
+        if (newState is RopeSwingState || newState is RopeSteeringState ||
+            newState is RopeLaunchState || newState is RopeShortState)
             rope.player.StateMachine.RevokeDynamicGravity();
 
         currentState.Enter();
@@ -35,6 +38,19 @@ public class RopeStateMachine
 
    public void Update()
     {   
+    // 短绳入绳帧已经输出运动，到时直接交接，避免多积算一帧牵引。
+    if (currentState is RopeShortState shortState)
+    {
+        if (shortState.Elapsed >= shortState.AutoReleaseTime)
+        {
+            shortState.ReleaseMomentum();
+            SwitchState(new RopeIdleState(rope));
+        }
+        else
+            shortState.Update();
+        return;
+    }
+
     currentState?.Update();
 
     if (currentState is RopeLaunchState launch)
@@ -66,9 +82,11 @@ public class RopeStateMachine
             //     ? RopeType.Steering : RopeType.Basic);
             RopeData previous = rope.currentRope;
             int index = previous ? (int)previous.ropeType : -1;
-            for (int step = 1; step <= 3; step++)
+            // for (int step = 1; step <= 3; step++)
+            for (int step = 1; step <= 4; step++)
             {
-                rope.SelectRope((RopeType)((index + step) % 3));
+                // rope.SelectRope((RopeType)((index + step) % 3));
+                rope.SelectRope((RopeType)((index + step) % 4));
                 if (rope.currentRope != previous)
                     break;
             }
@@ -92,6 +110,8 @@ public class RopeStateMachine
                     SwitchState(new RopeSteeringState(rope));
                 else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Launch)
                     SwitchState(new RopeLaunchState(rope));
+                else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Short)
+                    SwitchState(new RopeShortState(rope));
                 else
                     SwitchState(new RopeSwingState(rope));
                   }
