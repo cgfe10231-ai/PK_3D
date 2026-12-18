@@ -75,6 +75,16 @@ public class RopeStateMachine
 
     currentState?.Update();
 
+    if (currentState is RopeSwingState swing)
+    {
+        if (rope.player.inputData.ropeReleased)
+        {
+            swing.ReleaseMomentum();
+            SwitchState(new RopeIdleState(rope));
+        }
+        return;
+    }
+
     if (currentState is RopeLaunchState launch)
     {
         if (launch.Elapsed >= launch.AutoReleaseTime || launch.AtAnchor)

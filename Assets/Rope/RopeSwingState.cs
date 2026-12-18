@@ -7,6 +7,7 @@ public class RopeSwingState : IRopeState
     private const float MinLengthPadding = 0.1f;
 
     private readonly RopeController rope;
+    private readonly PlayerMotor motor;
 
     private RopeData config;
     private bool descending;
@@ -15,6 +16,7 @@ public class RopeSwingState : IRopeState
     public RopeSwingState(RopeController rope)
     {
         this.rope = rope;
+        motor = rope.player.GetComponent<PlayerMotor>();
     }
 
     public void Enter()
@@ -72,10 +74,11 @@ public class RopeSwingState : IRopeState
         Swing();
         ClearMotorVelocities();
 
-        if (Input.GetKeyUp(KeyCode.R))
-        {
-            ExitSwing();
-        }
+        // 松手判断移至 RopeStateMachine，在本帧摆荡结束后执行。
+        // if (Input.GetKeyUp(KeyCode.R))
+        // {
+        //     ExitSwing();
+        // }
     }
 
     public void Exit()
@@ -101,7 +104,8 @@ public class RopeSwingState : IRopeState
 
         Vector3 before = rope.player.transform.position;
         Vector3 tangent = rope.swingVelocity;
-        CollisionFlags contacts = rope.player.controller.Move(tangent * Time.deltaTime);
+        // CollisionFlags contacts = rope.player.controller.Move(tangent * Time.deltaTime);
+        CollisionFlags contacts = motor.ExecuteDisplacement(tangent * Time.deltaTime);
         contacts |= EnforceFixedLength();
 
         if (PassedLowestPoint(before, tangent, contacts))
@@ -207,7 +211,8 @@ public class RopeSwingState : IRopeState
         CollisionFlags contacts = CollisionFlags.None;
         if (correction.sqrMagnitude > 0.000001f)
         {
-            contacts = rope.player.controller.Move(correction);
+            // contacts = rope.player.controller.Move(correction);
+            contacts = motor.ExecuteDisplacement(correction);
         }
 
         Vector3 ropeDir = GetRopeDirection();
@@ -223,7 +228,8 @@ public class RopeSwingState : IRopeState
         rope.player.motionData.externalVelocity = Vector3.zero;
     }
 
-    private void ExitSwing()
+    // private void ExitSwing()
+    internal void ReleaseMomentum()
     {
         rope.player.motionData.momentumVelocity = rope.swingVelocity;
         rope.isSwinging = false;
@@ -233,6 +239,6 @@ public class RopeSwingState : IRopeState
             $"<color=#55DDFF><b>[RopeSwing Release]</b></color> inherited momentum=<color=#33FF77>{rope.swingVelocity}</color>"
         );
 
-        rope.stateMachine.SwitchState(new RopeIdleState(rope));
+        // rope.stateMachine.SwitchState(new RopeIdleState(rope));
     }
 }

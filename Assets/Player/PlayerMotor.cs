@@ -51,6 +51,11 @@ public class PlayerMotor : MonoBehaviour
         }
     }
 
+    internal CollisionFlags ExecuteDisplacement(Vector3 displacement)
+    {
+        return controller.Move(displacement);
+    }
+
     void Update()
     {
 
@@ -75,7 +80,8 @@ public class PlayerMotor : MonoBehaviour
 
             Vector3 before = transform.position;
 
-            controller.Move(finalVelocity * Time.deltaTime);
+            // controller.Move(finalVelocity * Time.deltaTime);
+            ExecuteDisplacement(finalVelocity * Time.deltaTime);
 
             Vector3 after = transform.position;
 
