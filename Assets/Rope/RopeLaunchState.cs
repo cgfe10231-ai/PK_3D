@@ -14,7 +14,7 @@ public sealed class RopeLaunchState : IRopeState
     private bool previousUseGravity;
 
     internal float Elapsed { get; private set; }
-    internal float AutoReleaseTime => config.autoReleaseTime;
+    internal float AutoReleaseTime => config.launchDuration;
     internal bool AtAnchor => rope.player.transform.position == rope.grapplePoint;
 
     public RopeLaunchState(RopeController rope)

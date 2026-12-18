@@ -20,7 +20,7 @@ MonoBehaviour:
   elasticity: 6
   shortReelSpeed: 24
   launchWindupTime: 0.08
-  autoReleaseTime: 0.35
+  shortDuration: 0.35
   totalVelocityRetain: 0.95
   minimumForwardSpeed: 14
   gravityScale: 1

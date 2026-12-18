@@ -19,7 +19,7 @@ MonoBehaviour:
   damping: 0.98
   elasticity: 12
   launchWindupTime: 0.08
-  autoReleaseTime: 1.0
+  launchDuration: 1
   totalVelocityRetain: 1.0
   minimumForwardSpeed: 12
   gravityScale: 1

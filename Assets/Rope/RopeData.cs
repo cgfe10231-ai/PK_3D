@@ -29,19 +29,32 @@ public class RopeData : ScriptableObject
     [Tooltip("弹射绳和短绳的弹性牵引加速度系数（s⁻²）。")]
     public float elasticity = 0f;
 
+    [Header("基础绳")]
+    [Range(0f, 1f)]
+    [Tooltip("每次从下降转为上升时保留的速度比例。")]
+    public float basicLowestPointVelocityRetain = 0.95f;
+
+    [Header("转向绳")]
+    [Tooltip("转向绳持续时间（秒）。")]
+    public float steeringDuration = 2f;
+
     [Header("Launch")]
+    [Tooltip("弹射绳持续时间（秒）。")]
+    public float launchDuration = 1f;
+
     [Min(0f)]
     [Tooltip("弹射绳牵引力从零平滑建立到全强度的时间（秒）。")]
     public float launchWindupTime = 0.08f;
 
     [Header("Short Rope")]
+    [Tooltip("短绳持续时间（秒）。")]
+    public float shortDuration = 0.35f;
+
     [Min(0f)]
     [Tooltip("短绳主动收绳速度（m/s），目标长度使用 Rope Length。")]
     public float shortReelSpeed = 24f;
 
     [Header("Basic Swing")]
-    public float autoReleaseTime = 0.8f;
-
     [Range(0f, 1f)]
     public float totalVelocityRetain = 0.6f;
 
@@ -85,6 +98,12 @@ public class RopeData : ScriptableObject
     public bool canBreak;
 
     public float breakAngle = 120f;
+
+#if UNITY_EDITOR
+    [Header("训练场预览")]
+    [Tooltip("仅供编辑器按历史模型预测路线（秒），不控制实际摆荡。")]
+    public float trainingPreviewDuration = 0.8f;
+#endif
 
     [Header("断裂绳")]
     [Tooltip("断裂速度倍率曲线：横轴为实际释放角度（度），纵轴为完整速度倍率。")]

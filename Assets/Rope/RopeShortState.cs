@@ -15,7 +15,7 @@ public sealed class RopeShortState : IRopeState
     private float startTime;
 
     internal float Elapsed => Time.time - startTime;
-    internal float AutoReleaseTime => config.autoReleaseTime;
+    internal float AutoReleaseTime => config.shortDuration;
 
     public RopeShortState(RopeController rope)
     {

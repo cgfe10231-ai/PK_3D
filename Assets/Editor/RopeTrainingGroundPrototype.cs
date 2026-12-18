@@ -92,7 +92,7 @@ public static class RopeTrainingGroundPrototype
             float length = Mathf.Max(Vector3.Distance(p, anchor), capsule.radius + rope.minLengthPadding);
             Vector3 v = EntryTangent(entry.velocity, (p - anchor).normalized);
             var leg = new Leg { entry = entry, anchor = anchor, length = length, tangent = v, lowest = p };
-            float duration = Mathf.Max(0.01f, rope.autoReleaseTime);
+            float duration = Mathf.Max(0.01f, rope.trainingPreviewDuration);
             float damping = Mathf.Pow(Mathf.Clamp01(rope.totalVelocityRetain), Dt / duration);
             for (float timer = 0f; timer < duration; timer += Dt)
             {
@@ -160,7 +160,7 @@ public static class RopeTrainingGroundPrototype
             Debug.Log($"<color=#63DFFF>[RopeGround] {AssetDatabase.GetAssetPath(rope)} " +
                 $"speed={move.speed} jump={move.jumpForce} gravity={move.gravity} decay={motor.momentumDecay} stop={motor.momentumStop} " +
                 $"height={capsule.height} radius={capsule.radius} skin={capsule.skinWidth} minMove={capsule.minMoveDistance} " +
-                $"duration={rope.autoReleaseTime} retain={rope.totalVelocityRetain} minimum={rope.minimumForwardSpeed} " +
+                $"trainingPreviewDuration={rope.trainingPreviewDuration} retain={rope.totalVelocityRetain} minimum={rope.minimumForwardSpeed} " +
                 $"scale={rope.gravityScale} padding={rope.minLengthPadding} Hz={Hz}</color>");
         }
     }

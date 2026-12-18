@@ -17,6 +17,7 @@ MonoBehaviour:
   pullForce: 20
   damping: 0.98
   elasticity: 0
+  basicLowestPointVelocityRetain: 0.95
   swingControl: 2
   canBreak: 0
   breakAngle: 120

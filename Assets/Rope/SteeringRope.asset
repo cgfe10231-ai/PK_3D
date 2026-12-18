@@ -18,7 +18,7 @@ MonoBehaviour:
   pullForce: 20
   damping: 0.98
   elasticity: 0
-  autoReleaseTime: 0.8
+  steeringDuration: 2
   totalVelocityRetain: 0.62
   minimumForwardSpeed: 12
   gravityScale: 1

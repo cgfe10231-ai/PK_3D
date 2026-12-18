@@ -2,8 +2,6 @@ using UnityEngine;
 
 public class RopeSwingState : IRopeState
 {
-    private const float DefaultAutoReleaseTime = 0.8f;
-    private const float TotalVelocityRetain = 0.6f;
     private const float MinimumForwardSpeed = 10f;
     private const float GravityScale = 1f;
     private const float MinLengthPadding = 0.1f;
@@ -11,8 +9,7 @@ public class RopeSwingState : IRopeState
     private readonly RopeController rope;
 
     private RopeData config;
-    private float swingTimer;
-    private float autoReleaseTime = DefaultAutoReleaseTime;
+    private bool descending;
     private bool previousUseGravity;
 
     public RopeSwingState(RopeController rope)
@@ -28,8 +25,6 @@ public class RopeSwingState : IRopeState
         rope.player.motionData.useGravity = false;
 
         config = rope.currentRope;
-        swingTimer = 0f;
-        autoReleaseTime = Mathf.Max(0.01f, GetAutoReleaseTime());
 
         rope.ropeLength = Vector3.Distance(
             rope.player.transform.position,
@@ -63,6 +58,7 @@ public class RopeSwingState : IRopeState
         }
 
         rope.swingVelocity = tangentVelocity;
+        descending = tangentVelocity.y < 0f;
         ClearMotorVelocities();
 
         Debug.Log(
@@ -73,12 +69,10 @@ public class RopeSwingState : IRopeState
 
     public void Update()
     {
-        swingTimer += Time.deltaTime;
-
         Swing();
         ClearMotorVelocities();
 
-        if (swingTimer >= autoReleaseTime || Input.GetKeyUp(KeyCode.R))
+        if (Input.GetKeyUp(KeyCode.R))
         {
             ExitSwing();
         }
@@ -86,6 +80,7 @@ public class RopeSwingState : IRopeState
 
     public void Exit()
     {
+        descending = false;
         rope.player.state.ropeOverrideMovement = false;
         rope.player.motionData.useGravity = previousUseGravity;
 
@@ -104,13 +99,13 @@ public class RopeSwingState : IRopeState
 
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
 
-        float retain = Mathf.Clamp01(GetTotalVelocityRetain());
-        float frameDamping = Mathf.Pow(retain, Time.deltaTime / autoReleaseTime);
-        rope.swingVelocity *= frameDamping;
+        Vector3 before = rope.player.transform.position;
+        Vector3 tangent = rope.swingVelocity;
+        CollisionFlags contacts = rope.player.controller.Move(tangent * Time.deltaTime);
+        contacts |= EnforceFixedLength();
 
-        rope.player.controller.Move(rope.swingVelocity * Time.deltaTime);
-
-        EnforceFixedLength();
+        if (PassedLowestPoint(before, tangent, contacts))
+            ApplyLowestPointLoss();
 
         Debug.DrawLine(rope.grapplePoint, rope.player.transform.position, Color.red);
         Debug.DrawRay(rope.player.transform.position, rope.swingVelocity, Color.green);
@@ -151,14 +146,34 @@ public class RopeSwingState : IRopeState
         return inherited;
     }
 
-    private float GetAutoReleaseTime()
+    private bool PassedLowestPoint(Vector3 before, Vector3 tangent, CollisionFlags contacts)
     {
-        return config != null ? config.autoReleaseTime : DefaultAutoReleaseTime;
+        // 碰撞或约束修正受阻时，不沿用碰撞前的下降记录。
+        if (contacts != CollisionFlags.None)
+        {
+            descending = false;
+            return false;
+        }
+
+        Vector3 displacement = rope.player.transform.position - before;
+        if (Vector3.Dot(displacement, tangent) <= 0f)
+            return false;
+
+        // 实际下降后保留记录，竖直速度恰好为零时等待后续上升。
+        if (displacement.y < 0f && tangent.y < 0f && rope.swingVelocity.y <= 0f)
+            descending = true;
+
+        if (!descending || rope.swingVelocity.y <= 0f)
+            return false;
+
+        descending = false;
+        return true;
     }
 
-    private float GetTotalVelocityRetain()
+    private void ApplyLowestPointLoss()
     {
-        return config != null ? config.totalVelocityRetain : TotalVelocityRetain;
+        if (config != null)
+            rope.swingVelocity *= config.basicLowestPointVelocityRetain;
     }
 
     private float GetMinimumForwardSpeed()
@@ -176,26 +191,28 @@ public class RopeSwingState : IRopeState
         return config != null ? config.minLengthPadding : MinLengthPadding;
     }
 
-    private void EnforceFixedLength()
+    private CollisionFlags EnforceFixedLength()
     {
         Vector3 offset = rope.player.transform.position - rope.grapplePoint;
         float distance = offset.magnitude;
 
         if (distance <= 0.0001f)
         {
-            return;
+            return CollisionFlags.None;
         }
 
         Vector3 constrainedPosition = rope.grapplePoint + offset.normalized * rope.ropeLength;
         Vector3 correction = constrainedPosition - rope.player.transform.position;
 
+        CollisionFlags contacts = CollisionFlags.None;
         if (correction.sqrMagnitude > 0.000001f)
         {
-            rope.player.controller.Move(correction);
+            contacts = rope.player.controller.Move(correction);
         }
 
         Vector3 ropeDir = GetRopeDirection();
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
+        return contacts;
     }
 
     private void ClearMotorVelocities()

@@ -31,7 +31,7 @@ public sealed class RopeSteeringState : IRopeState
         motion.useGravity = false;
         config = rope.currentRope;
         Elapsed = 0f;
-        AutoReleaseTime = Mathf.Max(0.01f, config.autoReleaseTime);
+        AutoReleaseTime = Mathf.Max(0.01f, config.steeringDuration);
 
         Vector3 offset = player.transform.position - rope.grapplePoint;
         rope.ropeLength = Mathf.Max(offset.magnitude, player.controller.radius + config.minLengthPadding);
