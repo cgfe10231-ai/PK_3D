@@ -1,6 +1,6 @@
-// 功能：断裂绳的弱弹性惯性摆荡与角度增益。
+// 功能：断裂绳的定长弧线摆荡与角度增益。
 // 使用位置：由 RopeStateMachine 创建并派发，无需挂载。
-// 负责：速度继承、弹性重力积分、切向转向、实际夹角计算、运动输出及释放动量交接。
+// 负责：速度继承、重力积分、定长约束、切向转向、实际夹角计算、运动输出及释放动量交接。
 // 不负责：断裂或松手判断、状态切换、生命周期调度、最终移动、镜头、HUD 或其他绳索运动。
 using UnityEngine;
 
@@ -49,10 +49,22 @@ public sealed class RopeBreakState : IRopeState
         if (rope.ConsumeChain())
             minimum *= config.chainEnterBoostMultiplier;
 
-        Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, initialRadial).normalized;
-        float deficit = Mathf.Max(0f, minimum - Vector3.Dot(inherited, forward));
-        rope.swingVelocity = inherited + forward * deficit;
-        motion.moveVelocity = rope.swingVelocity;
+        // 原弱弹性摆荡保留入绳径向速度，暂存供对照。
+        // Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, initialRadial).normalized;
+        // float deficit = Mathf.Max(0f, minimum - Vector3.Dot(inherited, forward));
+        // rope.swingVelocity = inherited + forward * deficit;
+        // motion.moveVelocity = rope.swingVelocity;
+        Vector3 tangent = Vector3.ProjectOnPlane(inherited, initialRadial);
+        Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, initialRadial);
+        if (forward.sqrMagnitude > 0.0001f)
+        {
+            forward.Normalize();
+            float deficit = Mathf.Max(0f, minimum - Vector3.Dot(tangent, forward));
+            tangent += forward * deficit;
+        }
+        rope.swingVelocity = tangent;
+        // 入绳帧由状态机立即派发 Update，统一输出定长位移。
+        motion.moveVelocity = Vector3.zero;
         motion.gravityVelocity = Vector3.zero;
         motion.momentumVelocity = Vector3.zero;
         motion.externalVelocity = Vector3.zero;
@@ -61,18 +73,34 @@ public sealed class RopeBreakState : IRopeState
     public void Update()
     {
         float dt = Time.deltaTime;
+        if (dt <= 0f)
+        {
+            motion.moveVelocity = Vector3.zero;
+            return;
+        }
         Vector3 offset = player.transform.position - rope.grapplePoint;
         Vector3 radial = offset.normalized;
-        float stretch = Mathf.Max(0f, offset.magnitude - naturalLength);
-        Vector3 elastic = -config.elasticity * stretch * radial;
+        // 暂停径向弹性牵引，保留配置，等待确定伸缩方式。
+        // float stretch = Mathf.Max(0f, offset.magnitude - naturalLength);
+        // Vector3 elastic = -config.elasticity * stretch * radial;
         Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
-        Vector3 velocity = rope.swingVelocity + (gravity + elastic) * dt;
+        // Vector3 velocity = rope.swingVelocity + (gravity + elastic) * dt;
+        Vector3 velocity = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
         velocity *= Mathf.Pow(config.totalVelocityRetain, dt);
 
+        /* 原弱弹性运动输出，暂存供对照。
         // 转向仅旋转切向分量，径向伸缩速度原样保留。
         Vector3 radialVelocity = radial * Vector3.Dot(velocity, radial);
         rope.swingVelocity = radialVelocity + TurnTangent(velocity - radialVelocity, radial, dt);
         motion.moveVelocity = rope.swingVelocity;
+        */
+        Vector3 tangent = TurnTangent(velocity, radial, dt);
+        Vector3 nextRadial = (offset + tangent * dt).normalized;
+        Vector3 constrained = nextRadial * naturalLength;
+
+        // 定长修正只进入本帧位移，释放和下一帧继承落点切平面上的速度。
+        motion.moveVelocity = (constrained - offset) / dt;
+        rope.swingVelocity = Vector3.ProjectOnPlane(tangent, nextRadial);
         motion.gravityVelocity = Vector3.zero;
         motion.momentumVelocity = Vector3.zero;
         motion.externalVelocity = Vector3.zero;
