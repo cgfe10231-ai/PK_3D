@@ -17,7 +17,9 @@ public class RopeStateMachine
         // bool released = (currentState is RopeSwingState || currentState is RopeSteeringState) &&
         bool released = (currentState is RopeSwingState || currentState is RopeSteeringState ||
             // currentState is RopeLaunchState) &&
-            currentState is RopeLaunchState || currentState is RopeShortState) &&
+            // currentState is RopeLaunchState || currentState is RopeShortState) &&
+            currentState is RopeLaunchState || currentState is RopeShortState ||
+            currentState is RopeBreakState) &&
             newState is RopeIdleState &&
             !rope.isSwinging;
 
@@ -27,7 +29,8 @@ public class RopeStateMachine
         // if (newState is RopeSwingState || newState is RopeSteeringState)
         // if (newState is RopeSwingState || newState is RopeSteeringState || newState is RopeLaunchState)
         if (newState is RopeSwingState || newState is RopeSteeringState ||
-            newState is RopeLaunchState || newState is RopeShortState)
+            // newState is RopeLaunchState || newState is RopeShortState)
+            newState is RopeLaunchState || newState is RopeShortState || newState is RopeBreakState)
             rope.player.StateMachine.RevokeDynamicGravity();
 
         currentState.Enter();
@@ -36,8 +39,27 @@ public class RopeStateMachine
             rope.player.StateMachine.OnRopeReleased(rope.player);
     }
 
+    private void UpdateBreakRope(RopeBreakState state)
+    {
+        // 使用本次实际位置的同一份角度判断和结算，释放帧不再积分。
+        float angle = state.CurrentAngle;
+        if ((state.CanBreak && angle >= state.BreakAngle) || rope.player.inputData.ropeReleased)
+        {
+            state.ReleaseMomentum(angle);
+            SwitchState(new RopeIdleState(rope));
+            return;
+        }
+        state.Update();
+    }
+
    public void Update()
     {   
+    if (currentState is RopeBreakState breakState)
+    {
+        UpdateBreakRope(breakState);
+        return;
+    }
+
     // 短绳入绳帧已经输出运动，到时直接交接，避免多积算一帧牵引。
     if (currentState is RopeShortState shortState)
     {
@@ -83,10 +105,12 @@ public class RopeStateMachine
             RopeData previous = rope.currentRope;
             int index = previous ? (int)previous.ropeType : -1;
             // for (int step = 1; step <= 3; step++)
-            for (int step = 1; step <= 4; step++)
+            // for (int step = 1; step <= 4; step++)
+            for (int step = 1; step <= 5; step++)
             {
                 // rope.SelectRope((RopeType)((index + step) % 3));
-                rope.SelectRope((RopeType)((index + step) % 4));
+                // rope.SelectRope((RopeType)((index + step) % 4));
+                rope.SelectRope((RopeType)((index + step) % 5));
                 if (rope.currentRope != previous)
                     break;
             }
@@ -112,6 +136,12 @@ public class RopeStateMachine
                     SwitchState(new RopeLaunchState(rope));
                 else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Short)
                     SwitchState(new RopeShortState(rope));
+                else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Break)
+                {
+                    var connected = new RopeBreakState(rope);
+                    SwitchState(connected);
+                    UpdateBreakRope(connected);
+                }
                 else
                     SwitchState(new RopeSwingState(rope));
                   }

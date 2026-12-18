@@ -6,7 +6,9 @@ public enum RopeType
     Basic = 0,
     Steering = 1,
     Launch = 2,
-    Short = 3
+    Short = 3,
+    [InspectorName("断裂绳")]
+    Break = 4
 }
 
 [CreateAssetMenu(menuName = "Rope/Rope Data")]
@@ -83,4 +85,16 @@ public class RopeData : ScriptableObject
     public bool canBreak;
 
     public float breakAngle = 120f;
+
+    [Header("断裂绳")]
+    [Tooltip("断裂速度倍率曲线：横轴为实际释放角度（度），纵轴为完整速度倍率。")]
+    public AnimationCurve breakSpeedMultiplierCurve = new AnimationCurve(
+        new Keyframe(0f, 1.05f, 0.0025f, 0.0025f),
+        new Keyframe(20f, 1.10f, 0.00375f, 0.00375f),
+        new Keyframe(40f, 1.20f, 0.005f, 0.005f),
+        new Keyframe(60f, 1.30f, 0.005f, 0.005f))
+    {
+        preWrapMode = WrapMode.ClampForever,
+        postWrapMode = WrapMode.ClampForever
+    };
 }

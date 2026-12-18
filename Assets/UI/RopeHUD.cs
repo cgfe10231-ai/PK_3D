@@ -14,6 +14,7 @@ public sealed class RopeHUD : MonoBehaviour
     private static readonly Color Amber = new Color(0.89f, 0.72f, 0.45f);
     private static readonly Color Coral = new Color(0.91f, 0.57f, 0.53f);
     private static readonly Color Sage = new Color(0.58f, 0.79f, 0.61f);
+    private static readonly Color Lavender = new Color(0.76f, 0.65f, 0.89f);
     private static readonly Color Edge = new Color(0.75f, 0.84f, 0.88f, 0.28f);
 
     private void Awake()
@@ -79,11 +80,15 @@ public sealed class RopeHUD : MonoBehaviour
         // Color accent = steering ? Amber : Cyan;
         bool shortRope = data.ropeType == RopeType.Short;
         // Color accent = launch ? Coral : steering ? Amber : Cyan;
-        Color accent = shortRope ? Sage : launch ? Coral : steering ? Amber : Cyan;
+        bool breakRope = data.ropeType == RopeType.Break;
+        // Color accent = shortRope ? Sage : launch ? Coral : steering ? Amber : Cyan;
+        Color accent = breakRope ? Lavender : shortRope ? Sage : launch ? Coral : steering ? Amber : Cyan;
         string label = string.IsNullOrWhiteSpace(data.ropeName)
             // ? (steering ? "转向绳" : "基础绳") : data.ropeName;
             // ? (launch ? "弹射绳" : steering ? "转向绳" : "基础绳") : data.ropeName;
-            ? (shortRope ? "短绳" : launch ? "弹射绳" : steering ? "转向绳" : "基础绳") : data.ropeName;
+            // ? (shortRope ? "短绳" : launch ? "弹射绳" : steering ? "转向绳" : "基础绳") : data.ropeName;
+            ? (breakRope ? "断裂绳" : shortRope ? "短绳" : launch ? "弹射绳" : steering ? "转向绳" : "基础绳")
+            : data.ropeName;
 
         float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1280f, Screen.height / 720f), 0.8f, 2f);
         scale = Mathf.Min(scale, Screen.width / 220f, Screen.height / 92f);
@@ -100,7 +105,10 @@ public sealed class RopeHUD : MonoBehaviour
             Fill(183, 1, 1, 54, Edge);
             Fill(0, 12, 2, 32, accent);
             // if (launch)
-            if (shortRope)
+            // if (shortRope)
+            if (breakRope)
+                DrawBreakIcon(accent);
+            else if (shortRope)
                 DrawShortIcon(accent);
             else if (launch)
                 DrawLaunchIcon(accent);
@@ -117,18 +125,34 @@ public sealed class RopeHUD : MonoBehaviour
             // Fill(63, 40, 33, 2, data.ropeType == RopeType.Basic ? accent : Edge);
             // Fill(100, 40, 33, 2, steering ? accent : Edge);
             // Fill(137, 40, 33, 2, launch ? accent : Edge);
-            string number = shortRope ? "04 / 04" : launch ? "03 / 04" : steering ? "02 / 04" : "01 / 04";
+            // string number = shortRope ? "04 / 04" : launch ? "03 / 04" : steering ? "02 / 04" : "01 / 04";
+            string number = breakRope ? "05 / 05" : shortRope ? "04 / 05" :
+                launch ? "03 / 05" : steering ? "02 / 05" : "01 / 05";
             GUI.Label(new Rect(132, 9, 38, 24), number, numberStyle);
-            Fill(63, 40, 24, 2, data.ropeType == RopeType.Basic ? accent : Edge);
-            Fill(91, 40, 24, 2, steering ? accent : Edge);
-            Fill(119, 40, 24, 2, launch ? accent : Edge);
-            Fill(147, 40, 23, 2, shortRope ? accent : Edge);
+            // Fill(63, 40, 24, 2, data.ropeType == RopeType.Basic ? accent : Edge);
+            // Fill(91, 40, 24, 2, steering ? accent : Edge);
+            // Fill(119, 40, 24, 2, launch ? accent : Edge);
+            // Fill(147, 40, 23, 2, shortRope ? accent : Edge);
+            for (int slot = 0; slot < 5; slot++)
+                Fill(63 + slot * 22, 40, 19, 2, (int)data.ropeType == slot ? accent : Edge);
         }
         finally
         {
             GUI.matrix = matrix;
             GUI.color = tint;
         }
+    }
+
+    private static void DrawBreakIcon(Color accent)
+    {
+        Segment(26, 12, 26, 20, accent);
+        Segment(26, 20, 22, 24, accent);
+        Segment(30, 32, 26, 36, accent);
+        Segment(26, 36, 26, 44, accent);
+        Segment(16, 23, 20, 27, accent);
+        Segment(16, 33, 20, 29, accent);
+        Segment(32, 27, 36, 23, accent);
+        Segment(32, 29, 36, 33, accent);
     }
 
     private static void DrawShortIcon(Color accent)
