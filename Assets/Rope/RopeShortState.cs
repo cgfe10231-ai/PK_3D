@@ -1,6 +1,6 @@
-// 功能：短绳快速收缩、弹性牵引和惯性摆荡。
+// 功能：短绳按住 R 时沿当前位置到锚点的直线牵引。
 // 使用位置：由 RopeStateMachine 创建并派发，无需挂载。
-// 负责：速度继承、收绳与单向长度约束、切向转向、运动槽输出和释放动量交接。
+// 负责：速度继承、弹性牵引、末帧位移截断、运动槽输出和释放动量交接。
 // 不负责：输入采集、状态判断与切换、生命周期调度、最终移动、镜头、HUD 或其他绳索运动。
 using UnityEngine;
 
@@ -11,11 +11,13 @@ public sealed class RopeShortState : IRopeState
     private readonly PlayerMotionData motion;
     private readonly RopeData config;
     private bool previousUseGravity;
-    private float targetLength;
+    // private float targetLength;
+    private float speed;
     private float startTime;
 
     internal float Elapsed => Time.time - startTime;
     internal float AutoReleaseTime => config.shortDuration;
+    internal bool AtAnchor => player.transform.position == rope.grapplePoint;
 
     public RopeShortState(RopeController rope)
     {
@@ -28,7 +30,7 @@ public sealed class RopeShortState : IRopeState
     public void Enter()
     {
         startTime = Time.time;
-        targetLength = config.ropeLength;
+        // targetLength = config.ropeLength;
         player.state.ropeOverrideMovement = true;
         previousUseGravity = motion.useGravity;
         motion.useGravity = false;
@@ -40,16 +42,21 @@ public sealed class RopeShortState : IRopeState
         if (inherited.sqrMagnitude < 0.01f)
             inherited = motion.currentVelocity;
 
-        Vector3 radial = (player.transform.position - rope.grapplePoint).normalized;
-        Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, radial).normalized;
+        // Vector3 radial = (player.transform.position - rope.grapplePoint).normalized;
+        // Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, radial).normalized;
         float minimum = config.minimumForwardSpeed;
         if (rope.ConsumeChain())
             minimum *= config.chainEnterBoostMultiplier;
 
+        /* 原摆荡入绳计算，保留供对照。
         // 只补足前向切向分量，保留原有侧向和向内惯性。
         float deficit = Mathf.Max(0f, minimum - Vector3.Dot(inherited, forward));
         rope.swingVelocity = inherited + forward * deficit;
         Update();
+        */
+        speed = Mathf.Max(inherited.magnitude, minimum);
+        rope.swingVelocity = (rope.grapplePoint - player.transform.position).normalized * speed;
+        WriteMovement(Vector3.zero);
     }
 
     public void Update()
@@ -61,6 +68,19 @@ public sealed class RopeShortState : IRopeState
             return;
         }
 
+        Vector3 offset = rope.grapplePoint - player.transform.position;
+        float remaining = offset.magnitude;
+        Vector3 direction = offset.normalized;
+        float acceleration = config.elasticity * remaining;
+        speed += acceleration * dt;
+
+        // 仅限制交给 Motor 的位移，释放时仍使用最后有效方向和完整牵引速率。
+        rope.swingVelocity = direction * speed;
+        float displacement = Mathf.Min(speed * dt, remaining);
+        WriteMovement(direction * (displacement / dt));
+    }
+
+    /* 原收绳、惯性摆荡及切向转向，暂时停用。
         Vector3 offset = player.transform.position - rope.grapplePoint;
         float distance = offset.magnitude;
         Vector3 radial = offset.normalized;
@@ -104,6 +124,7 @@ public sealed class RopeShortState : IRopeState
         float limit = config.steeringTurnRate * dt;
         return Quaternion.AngleAxis(Mathf.Clamp(angle, -limit, limit), radial) * tangent;
     }
+    */
 
     private void WriteMovement(Vector3 velocity)
     {

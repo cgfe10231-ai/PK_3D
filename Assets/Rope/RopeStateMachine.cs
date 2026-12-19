@@ -52,6 +52,19 @@ public class RopeStateMachine
         state.Update();
     }
 
+    private void UpdateShortRope(RopeShortState state)
+    {
+        // 连接首帧与后续帧均先核对实际位置和释放条件。
+        if (rope.player.inputData.ropeReleased || state.AtAnchor ||
+            state.Elapsed >= state.AutoReleaseTime)
+        {
+            state.ReleaseMomentum();
+            SwitchState(new RopeIdleState(rope));
+            return;
+        }
+        state.Update();
+    }
+
    public void Update()
     {   
     if (currentState is RopeBreakState breakState)
@@ -60,6 +73,7 @@ public class RopeStateMachine
         return;
     }
 
+    /* 原短绳计时释放，保留供对照。
     // 短绳入绳帧已经输出运动，到时直接交接，避免多积算一帧牵引。
     if (currentState is RopeShortState shortState)
     {
@@ -70,6 +84,13 @@ public class RopeStateMachine
         }
         else
             shortState.Update();
+        return;
+    }
+
+    */
+    if (currentState is RopeShortState shortState)
+    {
+        UpdateShortRope(shortState);
         return;
     }
 
@@ -153,7 +174,12 @@ public class RopeStateMachine
                 else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Launch)
                     SwitchState(new RopeLaunchState(rope));
                 else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Short)
-                    SwitchState(new RopeShortState(rope));
+                {
+                    // SwitchState(new RopeShortState(rope));
+                    var shortRope = new RopeShortState(rope);
+                    SwitchState(shortRope);
+                    UpdateShortRope(shortRope);
+                }
                 else if (rope.currentRope && rope.currentRope.ropeType == RopeType.Break)
                 {
                     var connected = new RopeBreakState(rope);
