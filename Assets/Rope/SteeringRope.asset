@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   ropeName: 转向绳
   ropeType: 1
+  maxConnectionDistance: 50
   ropeLength: 10
   pullForce: 20
   damping: 0.98

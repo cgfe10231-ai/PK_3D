@@ -53,13 +53,30 @@ public class RopeIdleState : IRopeState
 
         RaycastHit hit;
 
-        Debug.DrawRay(ray.origin, ray.direction * 50f, Color.green);
+        float distance = rope.currentRope ? rope.currentRope.maxConnectionDistance : 0f;
+        Vector3 playerPosition = rope.player.transform.position;
+        // Debug.DrawRay(ray.origin, ray.direction * 50f, Color.green);
+        Debug.DrawRay(ray.origin, ray.direction * distance, Color.green);
+
+        // 距离超限立即清除旧目标，宽容时间只用于范围内的短暂脱靶。
+        if (currentTarget != null &&
+            Vector3.Distance(playerPosition, currentTarget.transform.position) > distance)
+        {
+            currentTarget.SetHighlight(false);
+            currentTarget = null;
+            targetLoseTimer = 0f;
+        }
 
         RopePoint newTarget = null;
 
-        if (Physics.Raycast(ray, out hit, 50f, rope.player.ropeLayer))
+        // if (Physics.Raycast(ray, out hit, 50f, rope.player.ropeLayer))
+        if (Physics.Raycast(ray, out hit, distance, rope.player.ropeLayer))
         {
             newTarget = hit.collider.GetComponent<RopePoint>();
+            // 射线可能只碰到范围内的碰撞体边缘。
+            if (newTarget != null &&
+                Vector3.Distance(playerPosition, newTarget.transform.position) > distance)
+                newTarget = null;
         }
 
         if (newTarget != null)

@@ -73,7 +73,10 @@ public class RopeStateMachine
         return;
     }
 
-    currentState?.Update();
+    // currentState?.Update();
+    // 空闲态需先完成选绳，再用新配置检测目标。
+    if (!(currentState is RopeIdleState))
+        currentState?.Update();
 
     if (currentState is RopeSwingState swing)
     {
@@ -126,6 +129,8 @@ public class RopeStateMachine
             }
         }
 
+        idle.Update();
+
         if (rope.swingRequest)
         {
             rope.swingRequest = false;
@@ -133,7 +138,10 @@ public class RopeStateMachine
             RopePoint target = idle.GetTarget();
 
             // ⭐ 核心条件：必须是“当前射线锁定目标”
-            if (target != null)
+            // if (target != null)
+            if (target != null && rope.currentRope &&
+                UnityEngine.Vector3.Distance(rope.player.transform.position, target.transform.position)
+                    <= rope.currentRope.maxConnectionDistance)
             {
                 rope.currentPoint = target;
                 rope.grapplePoint = target.transform.position;
