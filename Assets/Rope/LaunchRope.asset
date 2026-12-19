@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   ropeName: 弹射绳
   ropeType: 2
-  maxConnectionDistance: 50
   ropeLength: 10
   pullForce: 20
   damping: 0.98

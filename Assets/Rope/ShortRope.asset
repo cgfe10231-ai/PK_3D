@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   ropeName: 短绳
   ropeType: 3
-  maxConnectionDistance: 5
   ropeLength: 3
   pullForce: 20
   damping: 0.98

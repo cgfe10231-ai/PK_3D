@@ -32,7 +32,6 @@ public sealed class RopeDataEditor : Editor
             case "m_Script": return "脚本";
             case nameof(RopeData.ropeName): return "绳索名称";
             case nameof(RopeData.ropeType): return "绳索类型";
-            case nameof(RopeData.maxConnectionDistance): return "最大连接距离（米）";
             case nameof(RopeData.ropeLength): return "绳长（米）";
             case nameof(RopeData.pullForce): return "牵引力";
             case nameof(RopeData.damping): return "阻尼";

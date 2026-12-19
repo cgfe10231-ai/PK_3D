@@ -141,7 +141,7 @@ public class RopeStateMachine
             // if (target != null)
             if (target != null && rope.currentRope &&
                 UnityEngine.Vector3.Distance(rope.player.transform.position, target.transform.position)
-                    <= rope.currentRope.maxConnectionDistance)
+                    <= rope.currentRope.ropeLength)
             {
                 rope.currentPoint = target;
                 rope.grapplePoint = target.transform.position;

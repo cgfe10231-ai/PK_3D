@@ -18,10 +18,6 @@ public class RopeData : ScriptableObject
     public string ropeName;
     public RopeType ropeType = RopeType.Basic;
 
-    [Min(0f)]
-    [Tooltip("仅限制连接前的射线长度及玩家到锚点中心的距离（米）。")]
-    public float maxConnectionDistance = 50f;
-
     [Header("Physics")]
     public float ropeLength = 10f;
 
