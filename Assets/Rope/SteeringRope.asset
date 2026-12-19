@@ -18,8 +18,8 @@ MonoBehaviour:
   pullForce: 20
   damping: 0.98
   elasticity: 0
-  steeringDuration: 2
-  totalVelocityRetain: 0.62
+  steeringMaxAngle: 120
+  totalVelocityRetain: 0.8
   minimumForwardSpeed: 12
   gravityScale: 1
   gravityPhaseCurve:

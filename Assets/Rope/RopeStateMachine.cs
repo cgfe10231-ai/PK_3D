@@ -109,6 +109,20 @@ public class RopeStateMachine
     }
 
     // currentState?.Update();
+    if (currentState is RopeSteeringState steering)
+    {
+        // 上次转向的移动槽已交给 Motor，本次派发前交接动量，避免清掉末帧位移。
+        if (rope.player.inputData.ropeReleased || steering.RemainingAngle <= 0f ||
+            steering.HorizontalTargetReached)
+        {
+            steering.ReleaseMomentum();
+            SwitchState(new RopeIdleState(rope));
+        }
+        else
+            UpdateMotion(steering);
+        return;
+    }
+
     // 空闲态需先完成选绳，再用新配置检测目标。
     if (!(currentState is RopeIdleState))
         // currentState?.Update();
@@ -134,6 +148,7 @@ public class RopeStateMachine
         return;
     }
 
+    /* 原转向绳计时释放，保留供对照。
     if (currentState is RopeSteeringState steering)
     {
         if (steering.Elapsed >= steering.AutoReleaseTime || rope.player.inputData.ropeReleased)
@@ -143,6 +158,7 @@ public class RopeStateMachine
         }
         return;
     }
+    */
 
     if (currentState is RopeIdleState idle)
     {

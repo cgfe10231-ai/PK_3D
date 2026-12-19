@@ -35,8 +35,11 @@ public class RopeData : ScriptableObject
     public float basicLowestPointVelocityRetain = 0.95f;
 
     [Header("转向绳")]
-    [Tooltip("转向绳持续时间（秒）。")]
-    public float steeringDuration = 2f;
+    // [Tooltip("转向绳持续时间（秒）。")]
+    // public float steeringDuration = 2f;
+    [Min(0f)]
+    [Tooltip("左右转向累计消耗的最大角度（度）。用完后保留的速度比例由速度保留比例控制。")]
+    public float steeringMaxAngle = 120f;
 
     [Header("Launch")]
     [Tooltip("弹射绳持续时间（秒）。")]

@@ -15,8 +15,12 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
     private bool horizontalSteering;
     private float verticalOffset;
 
-    internal float Elapsed { get; private set; }
-    internal float AutoReleaseTime { get; private set; }
+    // internal float Elapsed { get; private set; }
+    // internal float AutoReleaseTime { get; private set; }
+    private RopeSteeringAngle turnAngle;
+    private bool aligned;
+    internal float RemainingAngle => turnAngle.Remaining(config.steeringMaxAngle);
+    internal bool HorizontalTargetReached => horizontalSteering && aligned;
 
     public RopeSteeringState(RopeController rope)
     {
@@ -47,8 +51,10 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         previousUseGravity = motion.useGravity;
         motion.useGravity = false;
         config = rope.currentRope;
-        Elapsed = 0f;
-        AutoReleaseTime = Mathf.Max(0.01f, config.steeringDuration);
+        // Elapsed = 0f;
+        // AutoReleaseTime = Mathf.Max(0.01f, config.steeringDuration);
+        turnAngle = new RopeSteeringAngle();
+        aligned = false;
 
         Vector3 offset = player.transform.position - rope.grapplePoint;
         rope.ropeLength = Mathf.Max(offset.magnitude, player.controller.radius + config.minLengthPadding);
@@ -89,16 +95,19 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             return;
         }
 
-        Elapsed += dt;
+        // Elapsed += dt;
         // 以上一次 Motor 移动后的实际位置为准，碰撞后也重新取径向。
         Vector3 offset = player.transform.position - rope.grapplePoint;
         if (horizontalSteering)
         {
             // 竖直约束抵消重力，后续只衰减和旋转已有的水平速度。
-            Vector3 velocity = rope.swingVelocity *
-                Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
+            // Vector3 velocity = rope.swingVelocity *
+                // Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
+            Vector3 velocity = rope.swingVelocity;
             float currentSpeed = velocity.magnitude;
-            Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt);
+            // Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt);
+            Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt, out float step);
+            currentSpeed *= turnAngle.Accumulate(step, config.steeringMaxAngle, config.totalVelocityRetain);
             WriteHorizontalMovement(turned * currentSpeed, offset.y, dt);
             return;
         }
@@ -107,7 +116,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         // Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
         // Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
         Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravityDelta, radial);
-        tangent *= Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
+        // tangent *= Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
 
         /* 原三维转向及定长计算，保留供对照。
         float speed = tangent.magnitude;
@@ -139,13 +148,15 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         float speed = tangent.magnitude;
         Vector3 horizontal = new Vector3(tangent.x, 0f, tangent.z);
         Vector3 heading = horizontal.normalized;
-        Vector3 direction = GetTurnDirection(horizontal, speed, dt);
+        // Vector3 direction = GetTurnDirection(horizontal, speed, dt);
+        Vector3 direction = GetTurnDirection(horizontal, speed, dt, out float firstStep);
         // Turn 在无效输入时直接返回单位朝向，零旋转时还会再归一化一次。
         // 排除这两种未转向结果，不设置角度阈值。
         if (!direction.Equals(heading) && !direction.Equals(heading.normalized))
         {
             horizontalSteering = true;
             verticalOffset = offset.y;
+            speed *= turnAngle.Accumulate(firstStep, config.steeringMaxAngle, config.totalVelocityRetain);
             WriteHorizontalMovement(direction * speed, offset.y, dt);
             return;
         }
@@ -159,17 +170,22 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         WriteMovement((natural - offset) / dt);
     }
 
-    private Vector3 GetTurnDirection(Vector3 horizontal, float speed, float dt)
+    // private Vector3 GetTurnDirection(Vector3 horizontal, float speed, float dt)
+    private Vector3 GetTurnDirection(Vector3 horizontal, float speed, float dt, out float step)
     {
+        step = 0f;
+        aligned = false;
         if (horizontal.sqrMagnitude == 0f)
             return Vector3.zero;
 
         float radius = Mathf.Max(0.001f, config.steeringRadiusCurve.Evaluate(speed));
         float turnRate = Mathf.Min(speed / radius * Mathf.Rad2Deg, config.steeringTurnRate);
-        float maxAngle = Mathf.Max(0f, turnRate) * dt;
+        // float maxAngle = Mathf.Max(0f, turnRate) * dt;
+        float maxAngle = Mathf.Min(Mathf.Max(0f, turnRate) * dt, RemainingAngle);
         Transform camera = player.MainCamera.transform;
         return RopeSteering.Turn(horizontal, camera.forward, camera.right,
-            player.inputData.moveInput.x, config.swingControl, maxAngle);
+            // player.inputData.moveInput.x, config.swingControl, maxAngle);
+            player.inputData.moveInput.x, config.swingControl, maxAngle, out step, out aligned);
     }
 
     private void WriteHorizontalMovement(Vector3 velocity, float currentOffsetY, float dt)

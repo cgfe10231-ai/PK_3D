@@ -39,7 +39,8 @@ public sealed class RopeDataEditor : Editor
             case nameof(RopeData.launchWindupTime): return "牵引力建立时间（秒）";
             case nameof(RopeData.shortReelSpeed): return "收绳速度（米/秒）";
             case nameof(RopeData.basicLowestPointVelocityRetain): return "基础绳最低点速度保留比例";
-            case nameof(RopeData.steeringDuration): return "转向绳持续时间（秒）";
+            // case nameof(RopeData.steeringDuration): return "转向绳持续时间（秒）";
+            case nameof(RopeData.steeringMaxAngle): return "最大累计转向角度（度）";
             case nameof(RopeData.launchDuration): return "弹射绳持续时间（秒）";
             case nameof(RopeData.shortDuration): return "短绳持续时间（秒）";
             case nameof(RopeData.trainingPreviewDuration): return "训练路线预测时间（秒）";
