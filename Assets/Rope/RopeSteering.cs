@@ -32,15 +32,14 @@ public static class RopeSteering
         float horizontalInput, float swingControl, float maxAngleDegrees)
     {
         return Turn(horizontal, view, horizontalRight, horizontalInput, swingControl,
-            maxAngleDegrees, out _, out _);
+            maxAngleDegrees, out _);
     }
 
     public static Vector3 Turn(Vector3 horizontal, Vector3 view, Vector3 horizontalRight,
         float horizontalInput, float swingControl, float maxAngleDegrees,
-        out float actualTurnAngle, out bool aligned)
+        out float actualTurnAngle)
     {
         actualTurnAngle = 0f;
-        aligned = false;
         horizontal.y = view.y = horizontalRight.y = 0f;
         horizontal.Normalize();
         // 先归一化水平视线，俯仰角不改变 A/D 的相对权重。
@@ -54,9 +53,8 @@ public static class RopeSteering
         float angle = Vector3.SignedAngle(horizontal, target, Vector3.up);
         // float step = Mathf.Clamp(angle, -maxAngleDegrees, maxAngleDegrees);
         // return (Quaternion.AngleAxis(step, Vector3.up) * horizontal).normalized;
-        // 只记录实际绕 Y 轴施加的限幅转角，目标无效时不报告对齐。
+        // 只记录实际绕 Y 轴施加的限幅转角。
         actualTurnAngle = Mathf.Clamp(angle, -maxAngleDegrees, maxAngleDegrees);
-        aligned = actualTurnAngle == angle;
         return (Quaternion.AngleAxis(actualTurnAngle, Vector3.up) * horizontal).normalized;
     }
 }

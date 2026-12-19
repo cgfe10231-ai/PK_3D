@@ -18,9 +18,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
     // internal float Elapsed { get; private set; }
     // internal float AutoReleaseTime { get; private set; }
     private RopeSteeringAngle turnAngle;
-    private bool aligned;
     internal float RemainingAngle => turnAngle.Remaining(config.steeringMaxAngle);
-    internal bool HorizontalTargetReached => horizontalSteering && aligned;
 
     public RopeSteeringState(RopeController rope)
     {
@@ -54,7 +52,6 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         // Elapsed = 0f;
         // AutoReleaseTime = Mathf.Max(0.01f, config.steeringDuration);
         turnAngle = new RopeSteeringAngle();
-        aligned = false;
 
         Vector3 offset = player.transform.position - rope.grapplePoint;
         rope.ropeLength = Mathf.Max(offset.magnitude, player.controller.radius + config.minLengthPadding);
@@ -174,7 +171,6 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
     private Vector3 GetTurnDirection(Vector3 horizontal, float speed, float dt, out float step)
     {
         step = 0f;
-        aligned = false;
         if (horizontal.sqrMagnitude == 0f)
             return Vector3.zero;
 
@@ -185,7 +181,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         Transform camera = player.MainCamera.transform;
         return RopeSteering.Turn(horizontal, camera.forward, camera.right,
             // player.inputData.moveInput.x, config.swingControl, maxAngle);
-            player.inputData.moveInput.x, config.swingControl, maxAngle, out step, out aligned);
+            player.inputData.moveInput.x, config.swingControl, maxAngle, out step);
     }
 
     private void WriteHorizontalMovement(Vector3 velocity, float currentOffsetY, float dt)
