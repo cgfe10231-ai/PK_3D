@@ -4,7 +4,8 @@
 // 不负责：输入采集、状态判断与切换、生命周期调度、最终移动、镜头、HUD 或其他绳索运动。
 using UnityEngine;
 
-public sealed class RopeShortState : IRopeState
+// public sealed class RopeShortState : IRopeState
+public sealed class RopeShortState : IRopeState, IRopeGravityState
 {
     private readonly RopeController rope;
     private readonly PlayerController player;
@@ -27,9 +28,26 @@ public sealed class RopeShortState : IRopeState
         config = rope.currentRope;
     }
 
+    private Vector3 pendingGravityDelta;
+    private float initialDistance;
+
+    public GravityProfile GetGravityProfile()
+    {
+        Vector3 offset = rope.grapplePoint - player.transform.position;
+        float remaining = offset.magnitude;
+        float phase = RopeGravityPhase.Pull(remaining, initialDistance);
+        return RopeGravityCurve.Evaluate(config, phase);
+    }
+
+    public void SetGravityDelta(Vector3 delta)
+    {
+        pendingGravityDelta = delta;
+    }
+
     public void Enter()
     {
         startTime = Time.time;
+        initialDistance = Vector3.Distance(player.transform.position, rope.grapplePoint);
         // targetLength = config.ropeLength;
         player.state.ropeOverrideMovement = true;
         previousUseGravity = motion.useGravity;
@@ -61,6 +79,8 @@ public sealed class RopeShortState : IRopeState
 
     public void Update()
     {
+        Vector3 gravityDelta = pendingGravityDelta;
+        pendingGravityDelta = Vector3.zero;
         float dt = Time.deltaTime;
         if (dt <= 0f)
         {
@@ -73,6 +93,8 @@ public sealed class RopeShortState : IRopeState
         Vector3 direction = offset.normalized;
         float acceleration = config.elasticity * remaining;
         speed += acceleration * dt;
+        float deltaSpeed = Vector3.Dot(gravityDelta, direction);
+        speed = Mathf.Max(0f, speed + deltaSpeed);
 
         // 仅限制交给 Motor 的位移，释放时仍使用最后有效方向和完整牵引速率。
         rope.swingVelocity = direction * speed;
@@ -144,6 +166,7 @@ public sealed class RopeShortState : IRopeState
 
     public void Exit()
     {
+        pendingGravityDelta = Vector3.zero;
         motion.moveVelocity = Vector3.zero;
         player.state.ropeOverrideMovement = false;
         motion.useGravity = previousUseGravity;

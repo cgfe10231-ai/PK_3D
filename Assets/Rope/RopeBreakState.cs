@@ -1,10 +1,12 @@
 // 功能：断裂绳的定长弧线摆荡与角度增益。
 // 使用位置：由 RopeStateMachine 创建并派发，无需挂载。
 // 负责：速度继承、重力积分、定长约束、切向转向、实际夹角计算、运动输出及释放动量交接。
+// 本轮重力积分交由 PlayerMotor，断裂绳只使用派发的增量。
 // 不负责：断裂或松手判断、状态切换、生命周期调度、最终移动、镜头、HUD 或其他绳索运动。
 using UnityEngine;
 
-public sealed class RopeBreakState : IRopeState
+// public sealed class RopeBreakState : IRopeState
+public sealed class RopeBreakState : IRopeState, IRopeGravityState
 {
     private readonly RopeController rope;
     private readonly PlayerController player;
@@ -25,6 +27,19 @@ public sealed class RopeBreakState : IRopeState
         player = rope.player;
         motion = player.motionData;
         config = rope.currentRope;
+    }
+
+    private Vector3 pendingGravityDelta;
+
+    public GravityProfile GetGravityProfile()
+    {
+        float phase = RopeGravityPhase.Swing(player.transform.position, rope.grapplePoint);
+        return RopeGravityCurve.Evaluate(config, phase);
+    }
+
+    public void SetGravityDelta(Vector3 delta)
+    {
+        pendingGravityDelta = delta;
     }
 
     public void Enter()
@@ -72,6 +87,8 @@ public sealed class RopeBreakState : IRopeState
 
     public void Update()
     {
+        Vector3 gravityDelta = pendingGravityDelta;
+        pendingGravityDelta = Vector3.zero;
         float dt = Time.deltaTime;
         if (dt <= 0f)
         {
@@ -83,9 +100,10 @@ public sealed class RopeBreakState : IRopeState
         // 暂停径向弹性牵引，保留配置，等待确定伸缩方式。
         // float stretch = Mathf.Max(0f, offset.magnitude - naturalLength);
         // Vector3 elastic = -config.elasticity * stretch * radial;
-        Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
+        // Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
         // Vector3 velocity = rope.swingVelocity + (gravity + elastic) * dt;
-        Vector3 velocity = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
+        // Vector3 velocity = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
+        Vector3 velocity = Vector3.ProjectOnPlane(rope.swingVelocity + gravityDelta, radial);
         velocity *= Mathf.Pow(config.totalVelocityRetain, dt);
 
         /* 原弱弹性运动输出，暂存供对照。
@@ -131,6 +149,7 @@ public sealed class RopeBreakState : IRopeState
 
     public void Exit()
     {
+        pendingGravityDelta = Vector3.zero;
         motion.moveVelocity = Vector3.zero;
         player.state.ropeOverrideMovement = false;
         motion.useGravity = previousUseGravity;

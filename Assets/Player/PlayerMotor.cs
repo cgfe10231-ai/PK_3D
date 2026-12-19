@@ -138,6 +138,18 @@ public class PlayerMotor : MonoBehaviour
     }
 
 
+    private int gravityFrame = -1;
+
+    internal Vector3 ConsumeGravityDelta(GravityProfile profile, float deltaTime)
+    {
+        // 同帧入绳或脱绳时，先执行的积分已计入运动速度。
+        if (gravityFrame == Time.frameCount)
+            return Vector3.zero;
+
+        gravityFrame = Time.frameCount;
+        return Vector3.up * player.moveConfig.gravity * profile.accelerationScale * deltaTime;
+    }
+
     void HandleGravity(GravityProfile profile)
     {
         if (!motionData.useGravity)
@@ -161,10 +173,11 @@ public class PlayerMotor : MonoBehaviour
             return;
         }
 
-        motionData.gravityVelocity.y +=
-            player.moveConfig.gravity *
-            profile.accelerationScale *
-            Time.deltaTime;
+        // motionData.gravityVelocity.y +=
+        //     player.moveConfig.gravity *
+        //     profile.accelerationScale *
+        //     Time.deltaTime;
+        motionData.gravityVelocity.y += ConsumeGravityDelta(profile, Time.deltaTime).y;
     }
     void HandleMomentum()
     {

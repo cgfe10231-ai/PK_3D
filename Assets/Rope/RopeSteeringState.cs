@@ -4,7 +4,8 @@
 // 不负责：切换和释放判断、方向算法、最终移动、碰撞处理或镜头表现。
 using UnityEngine;
 
-public sealed class RopeSteeringState : IRopeState
+// public sealed class RopeSteeringState : IRopeState
+public sealed class RopeSteeringState : IRopeState, IRopeGravityState
 {
     private readonly RopeController rope;
     private readonly PlayerController player;
@@ -22,6 +23,22 @@ public sealed class RopeSteeringState : IRopeState
         this.rope = rope;
         player = rope.player;
         motion = player.motionData;
+    }
+
+    private Vector3 pendingGravityDelta;
+
+    public GravityProfile GetGravityProfile()
+    {
+        if (horizontalSteering)
+            return GravityProfile.Zero;
+
+        float phase = RopeGravityPhase.Swing(player.transform.position, rope.grapplePoint);
+        return RopeGravityCurve.Evaluate(config, phase);
+    }
+
+    public void SetGravityDelta(Vector3 delta)
+    {
+        pendingGravityDelta = delta;
     }
 
     public void Enter()
@@ -63,6 +80,8 @@ public sealed class RopeSteeringState : IRopeState
 
     public void Update()
     {
+        Vector3 gravityDelta = pendingGravityDelta;
+        pendingGravityDelta = Vector3.zero;
         float dt = Time.deltaTime;
         if (dt <= 0f)
         {
@@ -85,8 +104,9 @@ public sealed class RopeSteeringState : IRopeState
         }
 
         Vector3 radial = GetRadial(offset);
-        Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
-        Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
+        // Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
+        // Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
+        Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravityDelta, radial);
         tangent *= Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
 
         /* 原三维转向及定长计算，保留供对照。
@@ -183,6 +203,7 @@ public sealed class RopeSteeringState : IRopeState
 
     public void Exit()
     {
+        pendingGravityDelta = Vector3.zero;
         motion.moveVelocity = Vector3.zero;
         player.state.ropeOverrideMovement = false;
         motion.useGravity = previousUseGravity;

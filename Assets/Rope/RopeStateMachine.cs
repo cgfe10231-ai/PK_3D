@@ -3,10 +3,12 @@ public class RopeStateMachine
 {
     public IRopeState currentState;
     public RopeController rope;
+    private readonly PlayerMotor motor;
 
     public RopeStateMachine(RopeController rope)
     {
         this.rope = rope;
+        motor = rope.player.GetComponent<PlayerMotor>();
     }
 
     
@@ -39,6 +41,16 @@ public class RopeStateMachine
             rope.player.StateMachine.OnRopeReleased(rope.player);
     }
 
+    private void UpdateMotion(IRopeState state)
+    {
+        if (state is IRopeGravityState provider)
+        {
+            GravityProfile profile = provider.GetGravityProfile();
+            provider.SetGravityDelta(motor.ConsumeGravityDelta(profile, UnityEngine.Time.deltaTime));
+        }
+        state?.Update();
+    }
+
     private void UpdateBreakRope(RopeBreakState state)
     {
         // 使用本次实际位置的同一份角度判断和结算，释放帧不再积分。
@@ -49,7 +61,8 @@ public class RopeStateMachine
             SwitchState(new RopeIdleState(rope));
             return;
         }
-        state.Update();
+        // state.Update();
+        UpdateMotion(state);
     }
 
     private void UpdateShortRope(RopeShortState state)
@@ -62,7 +75,8 @@ public class RopeStateMachine
             SwitchState(new RopeIdleState(rope));
             return;
         }
-        state.Update();
+        // state.Update();
+        UpdateMotion(state);
     }
 
    public void Update()
@@ -97,7 +111,8 @@ public class RopeStateMachine
     // currentState?.Update();
     // 空闲态需先完成选绳，再用新配置检测目标。
     if (!(currentState is RopeIdleState))
-        currentState?.Update();
+        // currentState?.Update();
+        UpdateMotion(currentState);
 
     if (currentState is RopeSwingState swing)
     {

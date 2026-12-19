@@ -46,6 +46,7 @@ public sealed class RopeDataEditor : Editor
             case nameof(RopeData.totalVelocityRetain): return "速度保留比例";
             case nameof(RopeData.minimumForwardSpeed): return "最低前向速度（米/秒）";
             case nameof(RopeData.gravityScale): return "重力倍率";
+            case nameof(RopeData.gravityPhaseCurve): return "阶段重力倍率曲线";
             case nameof(RopeData.minLengthPadding): return "最小绳长余量（米）";
             case nameof(RopeData.chainEnterBoostMultiplier): return "连续入绳补速倍率";
             case nameof(RopeData.chainReconnectWindow): return "连续入绳时限（秒）";

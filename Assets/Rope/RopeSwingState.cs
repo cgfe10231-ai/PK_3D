@@ -1,6 +1,7 @@
 using UnityEngine;
 
-public class RopeSwingState : IRopeState
+// public class RopeSwingState : IRopeState
+public class RopeSwingState : IRopeState, IRopeGravityState
 {
     private const float MinimumForwardSpeed = 10f;
     private const float GravityScale = 1f;
@@ -17,6 +18,19 @@ public class RopeSwingState : IRopeState
     {
         this.rope = rope;
         motor = rope.player.GetComponent<PlayerMotor>();
+    }
+
+    private Vector3 pendingGravityDelta;
+
+    public GravityProfile GetGravityProfile()
+    {
+        float phase = RopeGravityPhase.Swing(rope.player.transform.position, rope.grapplePoint);
+        return RopeGravityCurve.Evaluate(config, phase);
+    }
+
+    public void SetGravityDelta(Vector3 delta)
+    {
+        pendingGravityDelta = delta;
     }
 
     public void Enter()
@@ -71,7 +85,10 @@ public class RopeSwingState : IRopeState
 
     public void Update()
     {
-        Swing();
+        Vector3 gravityDelta = pendingGravityDelta;
+        pendingGravityDelta = Vector3.zero;
+        // Swing();
+        Swing(gravityDelta);
         ClearMotorVelocities();
 
         // 松手判断移至 RopeStateMachine，在本帧摆荡结束后执行。
@@ -83,6 +100,7 @@ public class RopeSwingState : IRopeState
 
     public void Exit()
     {
+        pendingGravityDelta = Vector3.zero;
         descending = false;
         rope.player.state.ropeOverrideMovement = false;
         rope.player.motionData.useGravity = previousUseGravity;
@@ -90,15 +108,19 @@ public class RopeSwingState : IRopeState
         Debug.Log("<color=#55DDFF><b>[RopeSwing Exit]</b></color>");
     }
 
-    private void Swing()
+    // private void Swing()
+    private void Swing(Vector3 gravityDelta)
     {
         Vector3 ropeDir = GetRopeDirection();
 
+        /* 原独立重力积分，保留供对照。
         rope.swingVelocity +=
             Vector3.up *
             rope.player.moveConfig.gravity *
             GetGravityScale() *
             Time.deltaTime;
+        */
+        rope.swingVelocity += gravityDelta;
 
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
 

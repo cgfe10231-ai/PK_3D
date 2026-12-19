@@ -4,7 +4,8 @@
 // 不负责：选绳、释放判断、状态切换和生命周期调度、最终移动、镜头、HUD 或其他绳索运动。
 using UnityEngine;
 
-public sealed class RopeLaunchState : IRopeState
+// public sealed class RopeLaunchState : IRopeState
+public sealed class RopeLaunchState : IRopeState, IRopeGravityState
 {
     private readonly RopeController rope;
     private readonly PlayerMotionData motion;
@@ -24,6 +25,22 @@ public sealed class RopeLaunchState : IRopeState
         config = rope.currentRope;
     }
 
+    private Vector3 pendingGravityDelta;
+    private float initialDistance;
+
+    public GravityProfile GetGravityProfile()
+    {
+        Vector3 offset = rope.grapplePoint - rope.player.transform.position;
+        float remaining = Mathf.Max(0f, Vector3.Dot(offset, direction));
+        float phase = RopeGravityPhase.Pull(remaining, initialDistance);
+        return RopeGravityCurve.Evaluate(config, phase);
+    }
+
+    public void SetGravityDelta(Vector3 delta)
+    {
+        pendingGravityDelta = delta;
+    }
+
     public void Enter()
     {
         rope.player.state.ropeOverrideMovement = true;
@@ -33,6 +50,7 @@ public sealed class RopeLaunchState : IRopeState
 
         Vector3 offset = rope.grapplePoint - rope.player.transform.position;
         direction = offset.normalized;
+        initialDistance = offset.magnitude;
         Vector3 inherited = motion.moveVelocity + motion.gravityVelocity +
             motion.momentumVelocity + motion.externalVelocity;
         if (inherited.sqrMagnitude < 0.01f)
@@ -50,6 +68,8 @@ public sealed class RopeLaunchState : IRopeState
 
     public void Update()
     {
+        Vector3 gravityDelta = pendingGravityDelta;
+        pendingGravityDelta = Vector3.zero;
         float dt = Time.deltaTime;
         Elapsed += dt;
         Vector3 offset = rope.grapplePoint - rope.player.transform.position;
@@ -59,6 +79,8 @@ public sealed class RopeLaunchState : IRopeState
             : 1f;
         float acceleration = config.elasticity * remaining * strength;
         speed += acceleration * dt;
+        float deltaSpeed = Vector3.Dot(gravityDelta, direction);
+        speed = Mathf.Max(0f, speed + deltaSpeed);
         WritePull(remaining, dt);
     }
 
@@ -82,6 +104,7 @@ public sealed class RopeLaunchState : IRopeState
 
     public void Exit()
     {
+        pendingGravityDelta = Vector3.zero;
         motion.moveVelocity = Vector3.zero;
         rope.player.state.ropeOverrideMovement = false;
         motion.useGravity = previousUseGravity;

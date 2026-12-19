@@ -62,6 +62,15 @@ public class RopeData : ScriptableObject
 
     public float gravityScale = 1f;
 
+    [Tooltip("横轴为归一化运动阶段（0 至 1），纵轴为重力倍率，负值按 0 处理。")]
+    public AnimationCurve gravityPhaseCurve = new AnimationCurve(
+        new Keyframe(0f, 1f, 0f, 0f),
+        new Keyframe(1f, 0.3f, 0f, 0f))
+    {
+        preWrapMode = WrapMode.ClampForever,
+        postWrapMode = WrapMode.ClampForever
+    };
+
     public float minLengthPadding = 0.1f;
 
     [Min(0f)]
