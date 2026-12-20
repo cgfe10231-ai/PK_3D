@@ -14,6 +14,10 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
     private bool previousUseGravity;
     private bool horizontalSteering;
     private float verticalOffset;
+    private RopeSteeringPendulum pendulum;
+    private Vector3 steeringStartPosition;
+    private Vector3 steeringStartVelocity;
+    internal bool IsHorizontalSteering => horizontalSteering;
 
     // internal float Elapsed { get; private set; }
     // internal float AutoReleaseTime { get; private set; }
@@ -78,7 +82,24 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         }
 
         rope.swingVelocity = tangent;
+        pendulum = new RopeSteeringPendulum(rope, config);
         WriteMovement(Vector3.zero);
+    }
+
+    internal void TryBeginHorizontalSteering()
+    {
+        Vector3 velocity = rope.swingVelocity;
+        Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
+        float horizontalSpeed = horizontal.magnitude;
+        // 纯竖直或静止时没有可继承的水平朝向，继续自然摆荡。
+        if (horizontalSpeed == 0f)
+            return;
+
+        steeringStartPosition = player.transform.position;
+        steeringStartVelocity = velocity;
+        verticalOffset = steeringStartPosition.y - rope.grapplePoint.y;
+        rope.swingVelocity = (horizontal / horizontalSpeed) * steeringStartVelocity.magnitude;
+        horizontalSteering = true;
     }
 
     public void Update()
@@ -109,10 +130,14 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             return;
         }
 
-        Vector3 radial = GetRadial(offset);
+        pendulum.Swing(gravityDelta, dt);
+        // 两次实际位移均由 Motor 执行，不再通过移动槽重复提交。
+        WriteMovement(Vector3.zero);
+
+        // Vector3 radial = GetRadial(offset);
         // Vector3 gravity = Vector3.up * player.moveConfig.gravity * config.gravityScale;
         // Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravity * dt, radial);
-        Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravityDelta, radial);
+        // Vector3 tangent = Vector3.ProjectOnPlane(rope.swingVelocity + gravityDelta, radial);
         // tangent *= Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
 
         /* 原三维转向及定长计算，保留供对照。
@@ -141,6 +166,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         WriteMovement((constrained - offset) / dt);
         */
 
+        /* 原方向差触发和预测位移，停用并保留历史注释。
         // 水平分量只提供朝向。首次转向使用自然摆荡的完整切向速率。
         float speed = tangent.magnitude;
         Vector3 horizontal = new Vector3(tangent.x, 0f, tangent.z);
@@ -149,14 +175,6 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         Vector3 direction = GetTurnDirection(horizontal, speed, dt, out float firstStep);
         // Turn 在无效输入时直接返回单位朝向，零旋转时还会再归一化一次。
         // 排除这两种未转向结果，不设置角度阈值。
-        if (!direction.Equals(heading) && !direction.Equals(heading.normalized))
-        {
-            horizontalSteering = true;
-            verticalOffset = offset.y;
-            speed *= turnAngle.Accumulate(firstStep, config.steeringMaxAngle, config.totalVelocityRetain);
-            WriteHorizontalMovement(direction * speed, offset.y, dt);
-            return;
-        }
 
         // 尚未转向时沿用自然摆荡的三维定长约束。
         rope.swingVelocity = tangent;
@@ -165,6 +183,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             ? predicted.normalized * rope.ropeLength
             : radial * rope.ropeLength;
         WriteMovement((natural - offset) / dt);
+        */
     }
 
     // private Vector3 GetTurnDirection(Vector3 horizontal, float speed, float dt)

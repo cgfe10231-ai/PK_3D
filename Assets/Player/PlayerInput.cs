@@ -18,6 +18,8 @@ public class PlayerInput : MonoBehaviour
     // 按查询帧读取，避免切换请求跨越脱绳帧。
     public bool ropeSwitchPressed => Input.GetMouseButtonDown(3);
     public bool ropeReleased => Input.GetKeyUp(KeyCode.R);
+    public bool RopeSteeringInput =>
+        Input.GetAxisRaw("Mouse X") != 0f || Input.GetAxisRaw("Horizontal") != 0f;
 
     void Update()
     {

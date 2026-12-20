@@ -37,8 +37,18 @@ public class RopeStateMachine
 
         currentState.Enter();
 
+        // 连接当帧也接收主动输入，不额外派发运动。
+        if (currentState is RopeSteeringState connectedSteering)
+            CheckSteeringInput(connectedSteering);
+
         if (released)
             rope.player.StateMachine.OnRopeReleased(rope.player);
+    }
+
+    private void CheckSteeringInput(RopeSteeringState steering)
+    {
+        if (!steering.IsHorizontalSteering && rope.player.inputData.RopeSteeringInput)
+            steering.TryBeginHorizontalSteering();
     }
 
     private void UpdateMotion(IRopeState state)
@@ -118,7 +128,10 @@ public class RopeStateMachine
             SwitchState(new RopeIdleState(rope));
         }
         else
+        {
+            CheckSteeringInput(steering);
             UpdateMotion(steering);
+        }
         return;
     }
 
