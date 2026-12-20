@@ -53,16 +53,27 @@ public class PlayerMotor : MonoBehaviour
 
     internal CollisionFlags ExecuteDisplacement(Vector3 displacement)
     {
-        return controller.Move(displacement);
+        Vector3 traceBefore = transform.position;
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Move.Before", $"position={traceBefore:G9} submitted={displacement:G9}");
+        // return controller.Move(displacement);
+        CollisionFlags flags = controller.Move(displacement);
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Move.After", $"position={transform.position:G9} actual={transform.position - traceBefore:G9} flags={flags}");
+        return flags;
     }
 
     void Update()
     {
 
         // GravityProfile gravityProfile = GetGravityProfile();
+        RopeRuntimeTrace.Slots("Motor.Update", player);
         GravityProfile gravityProfile = GetGravityProfile(out float? maxFallSpeed);
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Motor.Profile", $"useGravity={motionData.useGravity} grounded={player.sensor.isGrounded} accelerationScale={gravityProfile.accelerationScale:G9} velocityScale={gravityProfile.velocityScale:G9} maxFallSpeed={maxFallSpeed:G9} gravityFrame={gravityFrame}");
 
         HandleGravity(gravityProfile);
+        RopeRuntimeTrace.Slots("Motor.AfterGravity", player);
 
         HandleMomentum();
 
@@ -72,10 +83,14 @@ public class PlayerMotor : MonoBehaviour
             motionData.momentumVelocity +
             motionData.externalVelocity;
             
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Motor.Sum", $"sum={finalVelocity:G9} gravityFrame={gravityFrame}");
+        RopeRuntimeTrace.Slots("Motor.AfterMomentum", player);
         if (maxFallSpeed.HasValue)
             LimitFallSpeed(ref finalVelocity, maxFallSpeed.Value);
 
             motionData.finalVelocity = finalVelocity;
+            RopeRuntimeTrace.Slots("Motor.Submit", player);
 
 
             Vector3 before = transform.position;
@@ -98,6 +113,7 @@ public class PlayerMotor : MonoBehaviour
                     motionData.currentVelocity.magnitude;
 
                 lastPosition = transform.position;
+                RopeRuntimeTrace.Slots("Motor.Done", player);
             }
 
 
@@ -143,11 +159,21 @@ public class PlayerMotor : MonoBehaviour
     internal Vector3 ConsumeGravityDelta(GravityProfile profile, float deltaTime)
     {
         // 同帧入绳或脱绳时，先执行的积分已计入运动速度。
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Gravity.Call", $"useGravity={motionData.useGravity} gravityFrame={gravityFrame} gravity={player.moveConfig.gravity:G9} accelerationScale={profile.accelerationScale:G9} velocityScale={profile.velocityScale:G9} dt={deltaTime:G9}");
         if (gravityFrame == Time.frameCount)
+        {
+            if (RopeRuntimeTrace.Active)
+                RopeRuntimeTrace.Line("Gravity.Return", $"sameFrame=True gravityFrame={gravityFrame} delta={Vector3.zero:G9}");
             return Vector3.zero;
+        }
 
         gravityFrame = Time.frameCount;
-        return Vector3.up * player.moveConfig.gravity * profile.accelerationScale * deltaTime;
+        // return Vector3.up * player.moveConfig.gravity * profile.accelerationScale * deltaTime;
+        Vector3 delta = Vector3.up * player.moveConfig.gravity * profile.accelerationScale * deltaTime;
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Gravity.Return", $"sameFrame=False gravityFrame={gravityFrame} delta={delta:G9}");
+        return delta;
     }
 
     void HandleGravity(GravityProfile profile)

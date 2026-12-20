@@ -39,6 +39,8 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             return GravityProfile.Zero;
 
         float phase = RopeGravityPhase.Swing(player.transform.position, rope.grapplePoint);
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.Curve", $"phase={phase:G9} curveValue={config.gravityPhaseCurve.Evaluate(phase):G9} gravityScale={config.gravityScale:G9}");
         return RopeGravityCurve.Evaluate(config, phase);
     }
 
@@ -67,6 +69,8 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         if (inherited.sqrMagnitude < 0.01f)
             inherited = motion.currentVelocity;
 
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.Inherited", $"velocity={inherited:G9}");
         Vector3 tangent = Vector3.ProjectOnPlane(inherited, radial);
         Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, radial);
         float minimum = config.minimumForwardSpeed;
@@ -88,18 +92,24 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
 
     internal void TryBeginHorizontalSteering()
     {
+        RopeRuntimeTrace.State("TryBeginHorizontalSteering.Before", rope);
         Vector3 velocity = rope.swingVelocity;
         Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
         float horizontalSpeed = horizontal.magnitude;
         // 纯竖直或静止时没有可继承的水平朝向，继续自然摆荡。
         if (horizontalSpeed == 0f)
+        {
+            RopeRuntimeTrace.State("TryBeginHorizontalSteering.NoHeading", rope);
             return;
+        }
 
         steeringStartPosition = player.transform.position;
         steeringStartVelocity = velocity;
         verticalOffset = steeringStartPosition.y - rope.grapplePoint.y;
         rope.swingVelocity = (horizontal / horizontalSpeed) * steeringStartVelocity.magnitude;
         horizontalSteering = true;
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Turn.Enter", $"position={steeringStartPosition:G9} swingVelocity={steeringStartVelocity:G9} lockedY={steeringStartPosition.y:G9} horizontalVelocity={rope.swingVelocity:G9} remaining={RemainingAngle:G9}");
     }
 
     public void Update()
@@ -125,8 +135,12 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             float currentSpeed = velocity.magnitude;
             // Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt);
             Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt, out float step);
-            currentSpeed *= turnAngle.Accumulate(step, config.steeringMaxAngle, config.totalVelocityRetain);
+            // currentSpeed *= turnAngle.Accumulate(step, config.steeringMaxAngle, config.totalVelocityRetain);
+            float retain = turnAngle.Accumulate(step, config.steeringMaxAngle, config.totalVelocityRetain);
+            currentSpeed *= retain;
             WriteHorizontalMovement(turned * currentSpeed, offset.y, dt);
+            if (RopeRuntimeTrace.Active)
+                RopeRuntimeTrace.Line("Turn.Output", $"lockedY={steeringStartPosition.y:G9} before={velocity:G9} direction={turned:G9} actualAngle={step:G9} totalAngle={config.steeringMaxAngle - RemainingAngle:G9} remaining={RemainingAngle:G9} retain={retain:G9} lostSpeed={velocity.magnitude - currentSpeed:G9} horizontalVelocity={rope.swingVelocity:G9} moveVelocity={motion.moveVelocity:G9}");
             return;
         }
 
@@ -198,6 +212,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         // float maxAngle = Mathf.Max(0f, turnRate) * dt;
         float maxAngle = Mathf.Min(Mathf.Max(0f, turnRate) * dt, RemainingAngle);
         Transform camera = player.MainCamera.transform;
+        RopeRuntimeTrace.Target(camera, player.inputData.moveInput.x, config.swingControl, maxAngle);
         return RopeSteering.Turn(horizontal, camera.forward, camera.right,
             // player.inputData.moveInput.x, config.swingControl, maxAngle);
             player.inputData.moveInput.x, config.swingControl, maxAngle, out step);

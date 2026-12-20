@@ -25,6 +25,8 @@ public class RopeSwingState : IRopeState, IRopeGravityState
     public GravityProfile GetGravityProfile()
     {
         float phase = RopeGravityPhase.Swing(rope.player.transform.position, rope.grapplePoint);
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.Curve", $"phase={phase:G9} curveValue={config.gravityPhaseCurve.Evaluate(phase):G9} gravityScale={config.gravityScale:G9}");
         return RopeGravityCurve.Evaluate(config, phase);
     }
 
@@ -50,6 +52,8 @@ public class RopeSwingState : IRopeState, IRopeGravityState
 
         Vector3 ropeDir = GetRopeDirection();
         Vector3 inheritedVelocity = GetInheritedVelocity();
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.Inherited", $"velocity={inheritedVelocity:G9}");
         Vector3 tangentVelocity = Vector3.ProjectOnPlane(inheritedVelocity, ropeDir);
 
         Vector3 forwardTangent = Vector3.ProjectOnPlane(
@@ -120,18 +124,29 @@ public class RopeSwingState : IRopeState, IRopeGravityState
             GetGravityScale() *
             Time.deltaTime;
         */
+        RopeRuntimeTrace.Swing(rope, config, ropeDir, gravityDelta);
         rope.swingVelocity += gravityDelta;
+        RopeRuntimeTrace.Node("Swing.AfterGravity", rope);
 
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
 
+        RopeRuntimeTrace.Node("Swing.AfterProjection", rope);
         Vector3 before = rope.player.transform.position;
         Vector3 tangent = rope.swingVelocity;
         // CollisionFlags contacts = rope.player.controller.Move(tangent * Time.deltaTime);
         CollisionFlags contacts = motor.ExecuteDisplacement(tangent * Time.deltaTime);
+        RopeRuntimeTrace.Node("Swing.AfterMove", rope, contacts);
+        Vector3 traceBeforeCorrection = rope.player.transform.position;
         contacts |= EnforceFixedLength();
 
-        if (PassedLowestPoint(before, tangent, contacts))
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.CorrectionResult", $"actualCorrection={rope.player.transform.position - traceBeforeCorrection:G9} combinedFlags={contacts} descendingBefore={descending}");
+        // if (PassedLowestPoint(before, tangent, contacts))
+        bool tracePassed = PassedLowestPoint(before, tangent, contacts);
+        if (tracePassed)
             ApplyLowestPointLoss();
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.AfterLowestPoint", $"passed={tracePassed} descending={descending} retain={config.basicLowestPointVelocityRetain:G9} velocity={rope.swingVelocity:G9} flags={contacts}");
 
         Debug.DrawLine(rope.grapplePoint, rope.player.transform.position, Color.red);
         Debug.DrawRay(rope.player.transform.position, rope.swingVelocity, Color.green);
@@ -224,6 +239,7 @@ public class RopeSwingState : IRopeState, IRopeGravityState
 
         if (distance <= 0.0001f)
         {
+            RopeRuntimeTrace.Node("Swing.CorrectionAndReprojectionSkipped", rope);
             return CollisionFlags.None;
         }
 
@@ -237,8 +253,12 @@ public class RopeSwingState : IRopeState, IRopeGravityState
             contacts = motor.ExecuteDisplacement(correction);
         }
 
+        RopeRuntimeTrace.Node("Swing.AfterCorrection", rope, contacts);
         Vector3 ropeDir = GetRopeDirection();
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
+        RopeRuntimeTrace.Node("Swing.AfterReprojection", rope, contacts);
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.Constraint", $"requestedCorrection={correction:G9} correctedRadial={ropeDir:G9}");
         return contacts;
     }
 

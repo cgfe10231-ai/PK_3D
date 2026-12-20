@@ -18,8 +18,25 @@ public class PlayerInput : MonoBehaviour
     // 按查询帧读取，避免切换请求跨越脱绳帧。
     public bool ropeSwitchPressed => Input.GetMouseButtonDown(3);
     public bool ropeReleased => Input.GetKeyUp(KeyCode.R);
-    public bool RopeSteeringInput =>
-        Input.GetAxisRaw("Mouse X") != 0f || Input.GetAxisRaw("Horizontal") != 0f;
+    // 原判定保持短路顺序，记录本次求值读到的轴值。
+    // public bool RopeSteeringInput =>
+    //     Input.GetAxisRaw("Mouse X") != 0f || Input.GetAxisRaw("Horizontal") != 0f;
+    public bool RopeSteeringInput
+    {
+        get
+        {
+            float mouseX = Input.GetAxisRaw("Mouse X");
+            float horizontal = 0f;
+            bool result = mouseX != 0f || (horizontal = Input.GetAxisRaw("Horizontal")) != 0f;
+            if (RopeRuntimeTrace.Active)
+            {
+                bool readHorizontal = mouseX == 0f;
+                float sample = readHorizontal ? horizontal : Input.GetAxisRaw("Horizontal");
+                RopeRuntimeTrace.Line("RopeSteeringInput", $"mouseX={mouseX:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={sample:G9} horizontalUsed={readHorizontal} moveX={moveInput.x:G9} result={result}");
+            }
+            return result;
+        }
+    }
 
     void Update()
     {
@@ -44,6 +61,8 @@ public class PlayerInput : MonoBehaviour
 
         momentumHeld =
             Input.GetMouseButton(1);
+
+        RopeRuntimeTrace.Sample(this);
 
     }
 }

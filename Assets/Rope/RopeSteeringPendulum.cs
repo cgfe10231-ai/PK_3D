@@ -22,16 +22,27 @@ internal sealed class RopeSteeringPendulum
     internal void Swing(Vector3 gravityDelta, float dt)
     {
         Vector3 ropeDir = GetRopeDirection();
+        RopeRuntimeTrace.Swing(rope, config, ropeDir, gravityDelta);
         rope.swingVelocity += gravityDelta;
+        RopeRuntimeTrace.Node("Swing.AfterGravity", rope);
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
 
+        RopeRuntimeTrace.Node("Swing.AfterProjection", rope);
         Vector3 before = rope.player.transform.position;
         Vector3 tangent = rope.swingVelocity;
         CollisionFlags contacts = motor.ExecuteDisplacement(tangent * dt);
+        RopeRuntimeTrace.Node("Swing.AfterMove", rope, contacts);
+        Vector3 traceBeforeCorrection = rope.player.transform.position;
         contacts |= EnforceFixedLength();
 
-        if (PassedLowestPoint(before, tangent, contacts))
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.CorrectionResult", $"actualCorrection={rope.player.transform.position - traceBeforeCorrection:G9} combinedFlags={contacts} descendingBefore={descending}");
+        // if (PassedLowestPoint(before, tangent, contacts))
+        bool tracePassed = PassedLowestPoint(before, tangent, contacts);
+        if (tracePassed)
             rope.swingVelocity *= config.basicLowestPointVelocityRetain;
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.AfterLowestPoint", $"passed={tracePassed} descending={descending} retain={config.basicLowestPointVelocityRetain:G9} velocity={rope.swingVelocity:G9} flags={contacts}");
     }
 
     private Vector3 GetRopeDirection()
@@ -77,6 +88,7 @@ internal sealed class RopeSteeringPendulum
 
         if (distance <= 0.0001f)
         {
+            RopeRuntimeTrace.Node("Swing.CorrectionAndReprojectionSkipped", rope);
             return CollisionFlags.None;
         }
 
@@ -89,8 +101,12 @@ internal sealed class RopeSteeringPendulum
             contacts = motor.ExecuteDisplacement(correction);
         }
 
+        RopeRuntimeTrace.Node("Swing.AfterCorrection", rope, contacts);
         Vector3 ropeDir = GetRopeDirection();
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
+        RopeRuntimeTrace.Node("Swing.AfterReprojection", rope, contacts);
+        if (RopeRuntimeTrace.Active)
+            RopeRuntimeTrace.Line("Swing.Constraint", $"requestedCorrection={correction:G9} correctedRadial={ropeDir:G9}");
         return contacts;
     }
 }

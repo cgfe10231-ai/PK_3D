@@ -25,6 +25,7 @@ public class RopeStateMachine
             newState is RopeIdleState &&
             !rope.isSwinging;
 
+        RopeRuntimeTrace.State("Switch.BeforeExit", rope);
         currentState?.Exit();
         currentState = newState;
         // if (newState is RopeSwingState)
@@ -35,7 +36,11 @@ public class RopeStateMachine
             newState is RopeLaunchState || newState is RopeShortState || newState is RopeBreakState)
             rope.player.StateMachine.RevokeDynamicGravity();
 
+        if (RopeRuntimeTrace.Active && (newState is RopeSwingState || newState is RopeSteeringState))
+            RopeRuntimeTrace.Config(rope, motor);
+        RopeRuntimeTrace.State("Enter.Before", rope);
         currentState.Enter();
+        RopeRuntimeTrace.State("Enter.After", rope);
 
         // 连接当帧也接收主动输入，不额外派发运动。
         if (currentState is RopeSteeringState connectedSteering)
@@ -43,22 +48,32 @@ public class RopeStateMachine
 
         if (released)
             rope.player.StateMachine.OnRopeReleased(rope.player);
+        RopeRuntimeTrace.State("Switch.Done", rope);
+        RopeRuntimeTrace.Slots("Switch.Slots", rope.player);
     }
 
     private void CheckSteeringInput(RopeSteeringState steering)
     {
+        RopeRuntimeTrace.State("CheckSteeringInput.Before", rope);
         if (!steering.IsHorizontalSteering && rope.player.inputData.RopeSteeringInput)
             steering.TryBeginHorizontalSteering();
+        RopeRuntimeTrace.State("CheckSteeringInput.After", rope);
     }
 
     private void UpdateMotion(IRopeState state)
     {
         if (state is IRopeGravityState provider)
         {
+            RopeRuntimeTrace.State("Dispatch.BeforeProfile", rope);
             GravityProfile profile = provider.GetGravityProfile();
+            if (RopeRuntimeTrace.Active)
+                RopeRuntimeTrace.Line("Dispatch.Profile", $"accelerationScale={profile.accelerationScale:G9} velocityScale={profile.velocityScale:G9}");
             provider.SetGravityDelta(motor.ConsumeGravityDelta(profile, UnityEngine.Time.deltaTime));
         }
+        RopeRuntimeTrace.State("Motion.Before", rope);
         state?.Update();
+        RopeRuntimeTrace.State("Motion.After", rope);
+        RopeRuntimeTrace.Slots("Motion.Slots", rope.player);
     }
 
     private void UpdateBreakRope(RopeBreakState state)
@@ -91,6 +106,7 @@ public class RopeStateMachine
 
    public void Update()
     {   
+    RopeRuntimeTrace.InputFrame(rope);
     if (currentState is RopeBreakState breakState)
     {
         UpdateBreakRope(breakState);
