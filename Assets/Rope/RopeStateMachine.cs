@@ -43,8 +43,8 @@ public class RopeStateMachine
         RopeRuntimeTrace.State("Enter.After", rope);
 
         // 连接当帧也接收主动输入，不额外派发运动。
-        if (currentState is RopeSteeringState connectedSteering)
-            CheckSteeringInput(connectedSteering);
+        // if (currentState is RopeSteeringState connectedSteering)
+        //     CheckSteeringInput(connectedSteering);
 
         if (released)
             rope.player.StateMachine.OnRopeReleased(rope.player);

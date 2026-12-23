@@ -21,17 +21,28 @@ public class PlayerInput : MonoBehaviour
     // 原判定保持短路顺序，记录本次求值读到的轴值。
     // public bool RopeSteeringInput =>
     //     Input.GetAxisRaw("Mouse X") != 0f || Input.GetAxisRaw("Horizontal") != 0f;
+    private bool waitingForAimToEnd;
+
+    internal void BeginRopeSteeringInput()
+    {
+        waitingForAimToEnd = Input.GetAxisRaw("Mouse X") != 0f;
+    }
+
     public bool RopeSteeringInput
     {
         get
         {
             float mouseX = Input.GetAxisRaw("Mouse X");
-            float horizontal = 0f;
-            bool result = mouseX != 0f || (horizontal = Input.GetAxisRaw("Horizontal")) != 0f;
+            // float horizontal = 0f;
+            // bool result = mouseX != 0f || (horizontal = Input.GetAxisRaw("Horizontal")) != 0f;
+            if (mouseX == 0f)
+                waitingForAimToEnd = false;
+            bool result = (!waitingForAimToEnd && mouseX != 0f) ||
+                Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D);
             if (RopeRuntimeTrace.Active)
             {
-                bool readHorizontal = mouseX == 0f;
-                float sample = readHorizontal ? horizontal : Input.GetAxisRaw("Horizontal");
+                const bool readHorizontal = false;
+                float sample = Input.GetAxisRaw("Horizontal");
                 RopeRuntimeTrace.Line("RopeSteeringInput", $"mouseX={mouseX:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={sample:G9} horizontalUsed={readHorizontal} moveX={moveInput.x:G9} result={result}");
             }
             return result;

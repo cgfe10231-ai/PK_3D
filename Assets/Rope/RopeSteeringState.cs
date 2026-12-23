@@ -51,6 +51,8 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
 
     public void Enter()
     {
+        horizontalSteering = false;
+        player.inputData.BeginRopeSteeringInput();
         player.state.ropeOverrideMovement = true;
         previousUseGravity = motion.useGravity;
         motion.useGravity = false;
