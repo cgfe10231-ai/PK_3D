@@ -143,18 +143,31 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
     // 绳索  不要删
+        RopeRuntimeTrace.Slots("ropeController.Before", this);
         ropeController.Update();
+        RopeRuntimeTrace.Slots("ropeController.After", this);
         state.isCrouchingInput = inputData.crouchHeld;
 
+        RopeRuntimeTrace.Slots("wallSystem.Before", this);
         wallSystem.Tick();
+        RopeRuntimeTrace.Slots("wallSystem.After", this);
+        RopeRuntimeTrace.Slots("jumpSystem.Before", this);
         jumpSystem.Tick();
+        RopeRuntimeTrace.Slots("jumpSystem.After", this);
+        RopeRuntimeTrace.Slots("grappleMovement.Before", this);
         grappleMovement.Tick();
+        RopeRuntimeTrace.Slots("grappleMovement.After", this);
 
         // HandleMomentumBurstInput();
 
         // ===== 状态机 =====
+        RopeRuntimeTrace.Slots("MainState.Before", this);
         if (!state.isStateLocked && !state.ropeOverrideMovement)
+        {
+            RopeRuntimeTrace.Stack("MainState.Execute.Stack");
             stateMachine.Update();
+        }
+        RopeRuntimeTrace.Slots("MainState.After", this);
         //  绳索优先级覆盖
         if (!state.ropeOverrideMovement)
         {

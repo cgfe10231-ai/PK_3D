@@ -273,6 +273,7 @@ public class RopeSwingState : IRopeState, IRopeGravityState
     // private void ExitSwing()
     internal void ReleaseMomentum()
     {
+        RopeRuntimeTrace.Stack("Basic.ReleaseMomentum.Stack");
         rope.player.motionData.momentumVelocity = rope.swingVelocity;
         rope.isSwinging = false;
         rope.RecordSwingRelease();

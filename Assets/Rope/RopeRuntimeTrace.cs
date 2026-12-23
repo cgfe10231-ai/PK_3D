@@ -1,6 +1,6 @@
 // 功能：临时记录基础绳和转向绳的逐帧运行证据。
 // 使用位置：PlayerInput、RopeStateMachine、摆荡与转向运动节点、PlayerMotor，无需挂载。
-// 负责：按人工指定的对照组保存事件顺序、运行配置、输入与位移原始数据。
+// 负责：按实际接入的绳索类型保存事件顺序、运行配置、输入与位移原始数据。
 // 不负责：输入判定、运动计算、状态决策、参数修改或自动复现。
 using System;
 using System.IO;
@@ -23,14 +23,17 @@ internal static class RopeRuntimeTrace
         Application.quitting += Stop;
     }
 
-    internal static void Sample(PlayerInput input)
+    private static int releaseFrame = -1;
+    private static readonly System.Collections.Generic.Dictionary<string, int> stacks = new();
+    internal static void EndConnection() { if (Active) releaseFrame = Time.frameCount; }
+    internal static void BeginConnection(RopeController rope, IRopeState state)
     {
-        string group = Input.GetKeyDown(KeyCode.F6) ? "A" :
-            Input.GetKeyDown(KeyCode.F7) ? "B" : Input.GetKeyDown(KeyCode.F8) ? "C" : null;
-        if (Input.GetKeyDown(KeyCode.F9))
-            Stop();
+        string group = state is RopeSwingState ? "A" : state is RopeSteeringState ? "B" : null;
         if (group != null)
         {
+            var input = rope.player.inputData;
+            releaseFrame = -1;
+            stacks.Clear();
             Stop();
             try
             {
@@ -47,6 +50,13 @@ internal static class RopeRuntimeTrace
             }
             catch (Exception e) { Fail(e); }
         }
+        InputFrame(rope);
+    }
+
+    internal static void Sample(PlayerInput input)
+    {
+        if (Active && releaseFrame >= 0 && Time.frameCount > releaseFrame)
+            Stop();
         if (!Active) return;
         if (Time.frameCount - lastFlush >= 60)
         {
@@ -90,13 +100,33 @@ internal static class RopeRuntimeTrace
         catch (Exception e) { Fail(e); }
     }
 
+    internal static void PositionWrite(string label, Vector3 position)
+    {
+        if (!Active) return;
+        Stack(label + ".Stack");
+        Line(label, $"position={position:G9}");
+    }
+
+    internal static void Stack(string label)
+    {
+        if (!Active) return;
+        string stack = new System.Diagnostics.StackTrace(1, true).ToString();
+        if (!stacks.TryGetValue(stack, out int id))
+        {
+            id = stacks.Count + 1;
+            stacks.Add(stack, id);
+            Line("Stack.Definition", $"id={id} text={stack.Replace("\r", "").Replace("\n", " | ").Replace("\t", " ")}");
+        }
+        Line(label, $"stack={id}");
+    }
+
     internal static void State(string label, RopeController r)
     {
         if (!Active) return;
         var state = r.stateMachine.currentState;
         var steering = state as RopeSteeringState;
         var p = r.player;
-        Line(label, $"player={p.GetInstanceID()} type={r.currentRope?.ropeType} state={state?.GetType().Name} isSwinging={r.isSwinging} horizontal={steering?.IsHorizontalSteering} position={p.transform.position:G9} velocity={r.swingVelocity:G9} anchor={r.grapplePoint:G9} length={r.ropeLength:G9}");
+        Line(label, $"player={p.GetInstanceID()} type={r.currentRope?.ropeType} state={state?.GetType().Name} instance={(state == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(state))} isSwinging={r.isSwinging} horizontal={steering?.IsHorizontalSteering} position={p.transform.position:G9} velocity={r.swingVelocity:G9} anchor={r.grapplePoint:G9} length={r.ropeLength:G9}");
     }
 
     internal static void InputFrame(RopeController r)
@@ -107,7 +137,7 @@ internal static class RopeRuntimeTrace
         var cam = p.runCamera ? p.MainCamera : null;
         float x = Input.GetAxisRaw("Mouse X");
         float h = Input.GetAxisRaw("Horizontal");
-        Line("Input.Sample", $"Rdown={Input.GetKeyDown(KeyCode.R)} Rheld={Input.GetKey(KeyCode.R)} Rup={Input.GetKeyUp(KeyCode.R)} mouseX={x:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={h:G9} moveX={p.inputData.moveInput.x:G9} rawNonzero={x != 0f || h != 0f} cameraForward={cam?.transform.forward:G9} bodyForward={p.transform.forward:G9} focused={Application.isFocused}");
+        Line("Input.Sample", $"Rdown={Input.GetKeyDown(KeyCode.R)} Rheld={Input.GetKey(KeyCode.R)} Rup={Input.GetKeyUp(KeyCode.R)} mouseX={x:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={h:G9} moveX={p.inputData.moveInput.x:G9} aDown={Input.GetKeyDown(KeyCode.A)} dDown={Input.GetKeyDown(KeyCode.D)} aHeld={Input.GetKey(KeyCode.A)} dHeld={Input.GetKey(KeyCode.D)} cameraForward={cam?.transform.forward:G9} bodyForward={p.transform.forward:G9} focused={Application.isFocused}");
     }
 
     internal static void Config(RopeController r, PlayerMotor motor)
@@ -127,7 +157,8 @@ internal static class RopeRuntimeTrace
     {
         if (!Active) return;
         var m = p.motionData;
-        Line(label, $"player={p.GetInstanceID()} position={p.transform.position:G9} useGravity={m.useGravity} moveVelocity={m.moveVelocity:G9} gravityVelocity={m.gravityVelocity:G9} momentumVelocity={m.momentumVelocity:G9} externalVelocity={m.externalVelocity:G9} finalVelocity={m.finalVelocity:G9} currentVelocity={m.currentVelocity:G9}");
+        var rope = p.ropeController;
+        Line(label, $"player={p.GetInstanceID()} position={p.transform.position:G9} ropeVelocity={rope?.swingVelocity:G9} ropeLength={rope?.ropeLength:G9} overrideMovement={p.state.ropeOverrideMovement} useGravity={m.useGravity} moveVelocity={m.moveVelocity:G9} gravityVelocity={m.gravityVelocity:G9} momentumVelocity={m.momentumVelocity:G9} externalVelocity={m.externalVelocity:G9} finalVelocity={m.finalVelocity:G9} currentVelocity={m.currentVelocity:G9}");
     }
 
     internal static void Swing(RopeController r, RopeData config, Vector3 radial, Vector3 gravityDelta)

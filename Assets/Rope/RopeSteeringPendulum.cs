@@ -98,6 +98,7 @@ internal sealed class RopeSteeringPendulum
         CollisionFlags contacts = CollisionFlags.None;
         if (correction.sqrMagnitude > 0.000001f)
         {
+            RopeRuntimeTrace.Stack("Pendulum.Correction.Stack");
             contacts = motor.ExecuteDisplacement(correction);
         }
 

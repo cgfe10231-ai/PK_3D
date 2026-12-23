@@ -25,6 +25,8 @@ public class RopeStateMachine
             newState is RopeIdleState &&
             !rope.isSwinging;
 
+        RopeRuntimeTrace.BeginConnection(rope, newState);
+        RopeRuntimeTrace.Stack("Switch.Stack");
         RopeRuntimeTrace.State("Switch.BeforeExit", rope);
         currentState?.Exit();
         currentState = newState;
@@ -39,6 +41,7 @@ public class RopeStateMachine
         if (RopeRuntimeTrace.Active && (newState is RopeSwingState || newState is RopeSteeringState))
             RopeRuntimeTrace.Config(rope, motor);
         RopeRuntimeTrace.State("Enter.Before", rope);
+        RopeRuntimeTrace.Stack("Enter.Stack");
         currentState.Enter();
         RopeRuntimeTrace.State("Enter.After", rope);
 
@@ -50,6 +53,7 @@ public class RopeStateMachine
             rope.player.StateMachine.OnRopeReleased(rope.player);
         RopeRuntimeTrace.State("Switch.Done", rope);
         RopeRuntimeTrace.Slots("Switch.Slots", rope.player);
+        if (released) RopeRuntimeTrace.EndConnection();
     }
 
     private void CheckSteeringInput(RopeSteeringState steering)
@@ -65,6 +69,7 @@ public class RopeStateMachine
         if (state is IRopeGravityState provider)
         {
             RopeRuntimeTrace.State("Dispatch.BeforeProfile", rope);
+            RopeRuntimeTrace.Stack("Dispatch.Profile.Stack");
             GravityProfile profile = provider.GetGravityProfile();
             if (RopeRuntimeTrace.Active)
                 RopeRuntimeTrace.Line("Dispatch.Profile", $"accelerationScale={profile.accelerationScale:G9} velocityScale={profile.velocityScale:G9}");

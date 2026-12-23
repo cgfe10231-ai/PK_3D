@@ -57,7 +57,9 @@ public class PlayerGrapple : MonoBehaviour
 
             // 🔴 彻底接管位置
             controller.enabled = false;
+            RopeRuntimeTrace.PositionWrite("PlayerGrapple.Before", transform.position);
             transform.position = finalPos;
+            RopeRuntimeTrace.PositionWrite("PlayerGrapple.After", transform.position);
             controller.enabled = true;
 
             if (t >= 1f)

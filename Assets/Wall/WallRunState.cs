@@ -352,8 +352,10 @@ private void ExitTunnel(Vector3 radial)
     // 防止胶囊体继续卡在墙面
     //------------------------------------------------
 
+    RopeRuntimeTrace.PositionWrite("WallRunState.Before", player.transform.position);
     player.transform.position +=
         radial * tunnelPushDistance;
+    RopeRuntimeTrace.PositionWrite("WallRunState.After", player.transform.position);
 
 
     //------------------------------------------------

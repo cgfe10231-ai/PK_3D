@@ -53,6 +53,7 @@ public class PlayerMotor : MonoBehaviour
 
     internal CollisionFlags ExecuteDisplacement(Vector3 displacement)
     {
+        RopeRuntimeTrace.Stack("Move.Stack");
         Vector3 traceBefore = transform.position;
         if (RopeRuntimeTrace.Active)
             RopeRuntimeTrace.Line("Move.Before", $"position={traceBefore:G9} submitted={displacement:G9}");
@@ -158,6 +159,7 @@ public class PlayerMotor : MonoBehaviour
 
     internal Vector3 ConsumeGravityDelta(GravityProfile profile, float deltaTime)
     {
+        RopeRuntimeTrace.Stack("Gravity.Stack");
         // 同帧入绳或脱绳时，先执行的积分已计入运动速度。
         if (RopeRuntimeTrace.Active)
             RopeRuntimeTrace.Line("Gravity.Call", $"useGravity={motionData.useGravity} gravityFrame={gravityFrame} gravity={player.moveConfig.gravity:G9} accelerationScale={profile.accelerationScale:G9} velocityScale={profile.velocityScale:G9} dt={deltaTime:G9}");

@@ -36,7 +36,9 @@ public class PlayerGrappleMovement : MonoBehaviour
                 Vector3 pos = Vector3.Lerp(startPos, targetPos, t);
 
                 player.controller.enabled = false;
+                RopeRuntimeTrace.PositionWrite("PlayerGrappleMovement.Before", transform.position);
                 transform.position = pos;
+                RopeRuntimeTrace.PositionWrite("PlayerGrappleMovement.After", transform.position);
                 player.controller.enabled = true;
 
                 if (t >= 1f)

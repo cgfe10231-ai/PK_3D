@@ -43,7 +43,7 @@ public class PlayerInput : MonoBehaviour
             {
                 const bool readHorizontal = false;
                 float sample = Input.GetAxisRaw("Horizontal");
-                RopeRuntimeTrace.Line("RopeSteeringInput", $"mouseX={mouseX:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={sample:G9} horizontalUsed={readHorizontal} moveX={moveInput.x:G9} result={result}");
+                RopeRuntimeTrace.Line("RopeSteeringInput", $"mouseX={mouseX:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={sample:G9} horizontalUsed={readHorizontal} waitingForAimToEnd={waitingForAimToEnd} aDown={Input.GetKeyDown(KeyCode.A)} dDown={Input.GetKeyDown(KeyCode.D)} aHeld={Input.GetKey(KeyCode.A)} dHeld={Input.GetKey(KeyCode.D)} moveX={moveInput.x:G9} result={result}");
             }
             return result;
         }

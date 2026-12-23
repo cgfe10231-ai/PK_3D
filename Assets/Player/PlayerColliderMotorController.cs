@@ -120,7 +120,9 @@ public class PlayerColliderMotor : MonoBehaviour
         if (newHeight > currentHeight)
         {
             float upwardOffset = (newHeight - currentHeight) * 0.5f;
+            RopeRuntimeTrace.PositionWrite("PlayerColliderMotorController.Before", transform.position);
             transform.position += Vector3.up * upwardOffset;
+            RopeRuntimeTrace.PositionWrite("PlayerColliderMotorController.After", transform.position);
         }
      
     }

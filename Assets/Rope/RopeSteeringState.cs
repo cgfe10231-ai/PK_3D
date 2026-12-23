@@ -94,6 +94,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
 
     internal void TryBeginHorizontalSteering()
     {
+        RopeRuntimeTrace.Stack("TryBeginHorizontalSteering.Stack");
         RopeRuntimeTrace.State("TryBeginHorizontalSteering.Before", rope);
         Vector3 velocity = rope.swingVelocity;
         Vector3 horizontal = new Vector3(velocity.x, 0f, velocity.z);
@@ -110,6 +111,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         verticalOffset = steeringStartPosition.y - rope.grapplePoint.y;
         rope.swingVelocity = (horizontal / horizontalSpeed) * steeringStartVelocity.magnitude;
         horizontalSteering = true;
+        RopeRuntimeTrace.Stack("Turn.Enter.Stack");
         if (RopeRuntimeTrace.Active)
             RopeRuntimeTrace.Line("Turn.Enter", $"position={steeringStartPosition:G9} swingVelocity={steeringStartVelocity:G9} lockedY={steeringStartPosition.y:G9} horizontalVelocity={rope.swingVelocity:G9} remaining={RemainingAngle:G9}");
     }
@@ -146,6 +148,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             return;
         }
 
+        RopeRuntimeTrace.Stack("Pendulum.Swing.Stack");
         pendulum.Swing(gravityDelta, dt);
         // 两次实际位移均由 Motor 执行，不再通过移动槽重复提交。
         WriteMovement(Vector3.zero);
@@ -243,6 +246,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
 
     internal void ReleaseMomentum()
     {
+        RopeRuntimeTrace.Stack("Steering.ReleaseMomentum.Stack");
         motion.moveVelocity = Vector3.zero;
         motion.momentumVelocity = rope.swingVelocity;
         rope.isSwinging = false;
@@ -251,6 +255,7 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
 
     public void Exit()
     {
+        RopeRuntimeTrace.Stack("Steering.Exit.Stack");
         pendingGravityDelta = Vector3.zero;
         motion.moveVelocity = Vector3.zero;
         player.state.ropeOverrideMovement = false;
