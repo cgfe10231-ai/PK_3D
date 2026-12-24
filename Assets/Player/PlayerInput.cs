@@ -23,9 +23,16 @@ public class PlayerInput : MonoBehaviour
     //     Input.GetAxisRaw("Mouse X") != 0f || Input.GetAxisRaw("Horizontal") != 0f;
     private bool waitingForAimToEnd;
 
+    [Min(0f)]
+    public float ropeSteeringTriggerAngle = 1f;
+    private float ropeStartYaw;
+
+
+
     internal void BeginRopeSteeringInput()
     {
         waitingForAimToEnd = Input.GetAxisRaw("Mouse X") != 0f;
+        ropeStartYaw = transform.eulerAngles.y;
     }
 
     public bool RopeSteeringInput
@@ -33,18 +40,28 @@ public class PlayerInput : MonoBehaviour
         get
         {
             float mouseX = Input.GetAxisRaw("Mouse X");
-            // float horizontal = 0f;
-            // bool result = mouseX != 0f || (horizontal = Input.GetAxisRaw("Horizontal")) != 0f;
-            if (mouseX == 0f)
-                waitingForAimToEnd = false;
-            bool result = (!waitingForAimToEnd && mouseX != 0f) ||
-                Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D);
-            if (RopeRuntimeTrace.Active)
+
+            if (waitingForAimToEnd)
             {
-                const bool readHorizontal = false;
-                float sample = Input.GetAxisRaw("Horizontal");
-                RopeRuntimeTrace.Line("RopeSteeringInput", $"mouseX={mouseX:G9} mouseY={Input.GetAxisRaw("Mouse Y"):G9} horizontal={sample:G9} horizontalUsed={readHorizontal} waitingForAimToEnd={waitingForAimToEnd} aDown={Input.GetKeyDown(KeyCode.A)} dDown={Input.GetKeyDown(KeyCode.D)} aHeld={Input.GetKey(KeyCode.A)} dHeld={Input.GetKey(KeyCode.D)} moveX={moveInput.x:G9} result={result}");
+                ropeStartYaw = transform.eulerAngles.y;
+
+                if (mouseX == 0f)
+                    waitingForAimToEnd = false;
             }
+
+            float yawDelta = Mathf.Abs(
+                Mathf.DeltaAngle(
+                    ropeStartYaw,
+                    transform.eulerAngles.y
+                )
+            );
+
+            bool result =
+                (!waitingForAimToEnd &&
+                 yawDelta >= ropeSteeringTriggerAngle) ||
+                Input.GetKeyDown(KeyCode.A) ||
+                Input.GetKeyDown(KeyCode.D);
+
             return result;
         }
     }

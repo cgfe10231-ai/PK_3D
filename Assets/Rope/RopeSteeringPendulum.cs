@@ -11,11 +11,34 @@ internal sealed class RopeSteeringPendulum
     private readonly RopeData config;
     private bool descending;
 
+    //保存入绳时确定的竖直摆荡平面的法向量
+    private readonly Vector3 swingPlaneNormal;
+
     internal RopeSteeringPendulum(RopeController rope, RopeData config)
     {
         this.rope = rope;
         this.config = config;
         motor = rope.player.GetComponent<PlayerMotor>();
+
+        Vector3 offset =
+            rope.player.transform.position - rope.grapplePoint;
+
+        Vector3 horizontal = Vector3.ProjectOnPlane(
+            offset, Vector3.up);
+
+        if (horizontal.sqrMagnitude < 0.0001f)
+            horizontal = Vector3.ProjectOnPlane(
+                rope.swingVelocity, Vector3.up);
+
+        if (horizontal.sqrMagnitude < 0.0001f)
+            horizontal = Vector3.forward;
+
+        swingPlaneNormal = Vector3.Cross(
+            Vector3.up, horizontal).normalized;
+
+        rope.swingVelocity = Vector3.ProjectOnPlane(
+            rope.swingVelocity, swingPlaneNormal);
+
         descending = rope.swingVelocity.y < 0f;
     }
 
@@ -24,6 +47,8 @@ internal sealed class RopeSteeringPendulum
         Vector3 ropeDir = GetRopeDirection();
         RopeRuntimeTrace.Swing(rope, config, ropeDir, gravityDelta);
         rope.swingVelocity += gravityDelta;
+        rope.swingVelocity = Vector3.ProjectOnPlane(
+            rope.swingVelocity, swingPlaneNormal);
         RopeRuntimeTrace.Node("Swing.AfterGravity", rope);
         rope.swingVelocity = Vector3.ProjectOnPlane(rope.swingVelocity, ropeDir);
 
@@ -47,12 +72,14 @@ internal sealed class RopeSteeringPendulum
 
     private Vector3 GetRopeDirection()
     {
-        Vector3 offset = rope.player.transform.position - rope.grapplePoint;
+        Vector3 offset =
+            rope.player.transform.position - rope.grapplePoint;
+
+        offset = Vector3.ProjectOnPlane(
+            offset, swingPlaneNormal);
 
         if (offset.sqrMagnitude < 0.0001f)
-        {
-            return -rope.player.transform.forward;
-        }
+            return Vector3.down;
 
         return offset.normalized;
     }
@@ -92,7 +119,9 @@ internal sealed class RopeSteeringPendulum
             return CollisionFlags.None;
         }
 
-        Vector3 constrainedPosition = rope.grapplePoint + offset.normalized * rope.ropeLength;
+        Vector3 constrainedPosition =
+        rope.grapplePoint + GetRopeDirection() * rope.ropeLength;
+        
         Vector3 correction = constrainedPosition - rope.player.transform.position;
 
         CollisionFlags contacts = CollisionFlags.None;

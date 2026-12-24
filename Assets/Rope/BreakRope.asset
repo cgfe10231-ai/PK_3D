@@ -11,16 +11,19 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc58eedbfe232834b84fb14436a9f67a, type: 3}
   m_Name: BreakRope
-  m_EditorClassIdentifier:
-  ropeName: 断裂绳
+  m_EditorClassIdentifier: 
+  ropeName: "\u65AD\u88C2\u7EF3"
   ropeType: 4
-  ropeLength: 10
+  ropeLength: 50
   pullForce: 20
   damping: 0.98
   elasticity: 3
-  shortReelSpeed: 24
+  basicLowestPointVelocityRetain: 0.95
+  steeringMaxAngle: 120
+  launchDuration: 1
   launchWindupTime: 0.08
-  autoReleaseTime: 0.8
+  shortDuration: 0.35
+  shortReelSpeed: 24
   totalVelocityRetain: 0.95
   minimumForwardSpeed: 12
   gravityScale: 1
@@ -77,8 +80,8 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 12
       value: 5
-      inSlope: 0.41666667
-      outSlope: 0.41666667
+      inSlope: 0.41666666
+      outSlope: 0.41666666
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -106,6 +109,7 @@ MonoBehaviour:
     m_RotationOrder: 4
   canBreak: 1
   breakAngle: 60
+  trainingPreviewDuration: 0.8
   breakSpeedMultiplierCurve:
     serializedVersion: 2
     m_Curve:
@@ -120,7 +124,7 @@ MonoBehaviour:
       outWeight: 0.33333334
     - serializedVersion: 3
       time: 20
-      value: 1.10
+      value: 1.1
       inSlope: 0.00375
       outSlope: 0.00375
       tangentMode: 0
@@ -129,7 +133,7 @@ MonoBehaviour:
       outWeight: 0.33333334
     - serializedVersion: 3
       time: 40
-      value: 1.20
+      value: 1.2
       inSlope: 0.005
       outSlope: 0.005
       tangentMode: 0
@@ -138,7 +142,7 @@ MonoBehaviour:
       outWeight: 0.33333334
     - serializedVersion: 3
       time: 60
-      value: 1.30
+      value: 1.3
       inSlope: 0.005
       outSlope: 0.005
       tangentMode: 0

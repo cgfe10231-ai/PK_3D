@@ -109,7 +109,12 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         steeringStartPosition = player.transform.position;
         steeringStartVelocity = velocity;
         verticalOffset = steeringStartPosition.y - rope.grapplePoint.y;
-        rope.swingVelocity = (horizontal / horizontalSpeed) * steeringStartVelocity.magnitude;
+
+
+        // rope.swingVelocity = (horizontal / horizontalSpeed) * steeringStartVelocity.magnitude;
+        rope.swingVelocity = steeringStartVelocity;
+
+
         horizontalSteering = true;
         RopeRuntimeTrace.Stack("Turn.Enter.Stack");
         if (RopeRuntimeTrace.Active)
@@ -130,23 +135,69 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
         // Elapsed += dt;
         // 以上一次 Motor 移动后的实际位置为准，碰撞后也重新取径向。
         Vector3 offset = player.transform.position - rope.grapplePoint;
+
+
         if (horizontalSteering)
         {
-            // 竖直约束抵消重力，后续只衰减和旋转已有的水平速度。
-            // Vector3 velocity = rope.swingVelocity *
-                // Mathf.Pow(Mathf.Clamp01(config.totalVelocityRetain), dt / AutoReleaseTime);
             Vector3 velocity = rope.swingVelocity;
-            float currentSpeed = velocity.magnitude;
-            // Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt);
-            Vector3 turned = GetTurnDirection(velocity, currentSpeed, dt, out float step);
-            // currentSpeed *= turnAngle.Accumulate(step, config.steeringMaxAngle, config.totalVelocityRetain);
-            float retain = turnAngle.Accumulate(step, config.steeringMaxAngle, config.totalVelocityRetain);
-            currentSpeed *= retain;
-            WriteHorizontalMovement(turned * currentSpeed, offset.y, dt);
-            if (RopeRuntimeTrace.Active)
-                RopeRuntimeTrace.Line("Turn.Output", $"lockedY={steeringStartPosition.y:G9} before={velocity:G9} direction={turned:G9} actualAngle={step:G9} totalAngle={config.steeringMaxAngle - RemainingAngle:G9} remaining={RemainingAngle:G9} retain={retain:G9} lostSpeed={velocity.magnitude - currentSpeed:G9} horizontalVelocity={rope.swingVelocity:G9} moveVelocity={motion.moveVelocity:G9}");
+
+            Vector3 horizontal = new Vector3(
+                velocity.x, 0f, velocity.z);
+
+            // 转向半径由实际水平速率决定。
+            Vector3 turned = GetTurnDirection(
+                horizontal, horizontal.magnitude,
+                dt, out float step);
+
+            // 保留原有角度速度损耗。
+            float retain = turnAngle.Accumulate(
+                step,
+                config.steeringMaxAngle,
+                config.totalVelocityRetain);
+
+            float totalSpeed = velocity.magnitude * retain;
+
+            // 继承带符号的竖直速度。
+            float startY = velocity.y * retain;
+
+            float brake = Mathf.Max(
+                0.01f, config.steeringVerticalBrake);
+
+            // 竖直速度逐渐归零。
+            float nextY = Mathf.MoveTowards(
+                startY, 0f, brake * dt);
+
+            // 计算本帧惯性过渡产生的竖直位移。
+            if (velocity.y != 0f)
+            {
+                float brakeTime = Mathf.Min(
+                    dt, Mathf.Abs(startY) / brake);
+
+                float deltaY =
+                    (startY + nextY) * 0.5f * brakeTime;
+
+                verticalOffset = offset.y + deltaY;
+            }
+
+            // 竖直速率逐渐转移到水平速率，
+            // 不额外增加总速率。
+            float horizontalSpeed = Mathf.Sqrt(
+                Mathf.Max(
+                    0f,
+                    totalSpeed * totalSpeed - nextY * nextY
+                )
+            );
+
+            Vector3 nextVelocity =
+                turned * horizontalSpeed
+                + Vector3.up * nextY;
+
+            WriteHorizontalMovement(
+                nextVelocity, offset.y, dt);
+
             return;
         }
+
 
         RopeRuntimeTrace.Stack("Pendulum.Swing.Stack");
         pendulum.Swing(gravityDelta, dt);
@@ -223,12 +274,24 @@ public sealed class RopeSteeringState : IRopeState, IRopeGravityState
             player.inputData.moveInput.x, config.swingControl, maxAngle, out step);
     }
 
-    private void WriteHorizontalMovement(Vector3 velocity, float currentOffsetY, float dt)
+    private void WriteHorizontalMovement(
+        Vector3 velocity,
+        float currentOffsetY,
+        float dt)
     {
-        // 带符号的竖直投影只用于位置修正，不进入释放动量。
+        // 保留完整速度，用于惯性继承和脱绳交接。
         rope.swingVelocity = velocity;
+
+        // 水平速度用于 ZX 平面运动。
+        Vector3 horizontal = new Vector3(
+            velocity.x, 0f, velocity.z);
+
+        // 竖直位置由惯性过渡及最终高度约束控制。
         float correctionY = verticalOffset - currentOffsetY;
-        WriteMovement(velocity + Vector3.up * (correctionY / dt));
+
+        WriteMovement(
+            horizontal + Vector3.up * (correctionY / dt)
+        );
     }
 
     private Vector3 GetRadial(Vector3 offset)

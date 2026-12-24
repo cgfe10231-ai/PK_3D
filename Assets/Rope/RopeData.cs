@@ -3,9 +3,13 @@ using UnityEngine;
 
 public enum RopeType
 {
+    [InspectorName("基础绳")]
     Basic = 0,
+    [InspectorName("转向绳")]
     Steering = 1,
+    [InspectorName("弹射绳")]
     Launch = 2,
+    [InspectorName("短绳")]
     Short = 3,
     [InspectorName("断裂绳")]
     Break = 4
@@ -14,11 +18,13 @@ public enum RopeType
 [CreateAssetMenu(menuName = "Rope/Rope Data")]
 public class RopeData : ScriptableObject
 {
-    [Header("Info")]
+    // [Header("Info")]
+    [Header("基本信息")]
     public string ropeName;
     public RopeType ropeType = RopeType.Basic;
 
-    [Header("Physics")]
+    // [Header("Physics")]
+    [Header("绳索物理")]
     public float ropeLength = 10f;
 
     public float pullForce = 20f;
@@ -40,8 +46,13 @@ public class RopeData : ScriptableObject
     [Min(0f)]
     [Tooltip("左右转向累计消耗的最大角度（度）。用完后保留的速度比例由速度保留比例控制。")]
     public float steeringMaxAngle = 120f;
+    
+    [Min(0.01f)]
+    [Tooltip("进入水平转向后，竖直惯性逐渐归零的制动加速度。")]
+    public float steeringVerticalBrake = 12f;
 
-    [Header("Launch")]
+    // [Header("Launch")]
+    [Header("弹射绳")]
     [Tooltip("弹射绳持续时间（秒）。")]
     public float launchDuration = 1f;
 
@@ -49,15 +60,17 @@ public class RopeData : ScriptableObject
     [Tooltip("弹射绳牵引力从零平滑建立到全强度的时间（秒）。")]
     public float launchWindupTime = 0.08f;
 
-    [Header("Short Rope")]
+    // [Header("Short Rope")]
+    [Header("短绳")]
     [Tooltip("短绳持续时间（秒）。")]
     public float shortDuration = 0.35f;
 
     [Min(0f)]
-    [Tooltip("短绳主动收绳速度（m/s），目标长度使用 Rope Length。")]
+    [Tooltip("短绳主动收绳速度（m/s），目标长度使用绳长。")]
     public float shortReelSpeed = 24f;
 
-    [Header("Basic Swing")]
+    // [Header("Basic Swing")]
+    [Header("摆荡与释放")]
     [Range(0f, 1f)]
     public float totalVelocityRetain = 0.6f;
 
@@ -84,7 +97,8 @@ public class RopeData : ScriptableObject
     [Tooltip("释放后在空中连接另一个锚点的有效时间，单位为秒。")]
     public float chainReconnectWindow = 0.5f;
 
-    [Header("Control")]
+    // [Header("Control")]
+    [Header("转向控制")]
     // [Tooltip("转向绳 A/D 左右方向偏置强度。")]
     [Tooltip("转向绳和短绳的 A/D 左右方向偏置强度。")]
     public float swingControl = 2f;
@@ -106,7 +120,8 @@ public class RopeData : ScriptableObject
         postWrapMode = WrapMode.ClampForever
     };
 
-    [Header("Special")]
+    // [Header("Special")]
+    [Header("特殊属性")]
     public bool canBreak;
 
     public float breakAngle = 120f;

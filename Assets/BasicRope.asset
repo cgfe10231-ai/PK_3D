@@ -12,12 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc58eedbfe232834b84fb14436a9f67a, type: 3}
   m_Name: BasicRope
   m_EditorClassIdentifier: 
-  ropeName: 
+  ropeName: "\u57FA\u7840\u7EF3"
+  ropeType: 0
   ropeLength: 10
   pullForce: 20
   damping: 0.98
   elasticity: 0
   basicLowestPointVelocityRetain: 0.95
+  steeringMaxAngle: 120
+  launchDuration: 1
+  launchWindupTime: 0.08
+  shortDuration: 0.35
+  shortReelSpeed: 24
+  totalVelocityRetain: 0.6
+  minimumForwardSpeed: 12
+  gravityScale: 1
   gravityPhaseCurve:
     serializedVersion: 2
     m_Curve:
@@ -42,6 +51,104 @@ MonoBehaviour:
     m_PreInfinity: 8
     m_PostInfinity: 8
     m_RotationOrder: 4
+  minLengthPadding: 0.1
+  chainEnterBoostMultiplier: 1.1
+  chainReconnectWindow: 0.5
   swingControl: 2
+  steeringTurnRate: 180
+  steeringRadiusCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 2
+      inSlope: 0.16666667
+      outSlope: 0.16666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6
+      value: 3
+      inSlope: 0.25
+      outSlope: 0.25
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 12
+      value: 5
+      inSlope: 0.41666666
+      outSlope: 0.41666666
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 20
+      value: 9
+      inSlope: 0.55
+      outSlope: 0.55
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 30
+      value: 15
+      inSlope: 0.6
+      outSlope: 0.6
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   canBreak: 0
   breakAngle: 120
+  trainingPreviewDuration: 0.8
+  breakSpeedMultiplierCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1.05
+      inSlope: 0.0025
+      outSlope: 0.0025
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 20
+      value: 1.1
+      inSlope: 0.00375
+      outSlope: 0.00375
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 40
+      value: 1.2
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 60
+      value: 1.3
+      inSlope: 0.005
+      outSlope: 0.005
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
